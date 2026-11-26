@@ -9,7 +9,8 @@
 // (Schritt 6·10⁻⁸ ≈ 0,4 m). Deshalb wird je Oktave der ganzzahlige Gitterort des Kamerapunkts auf der CPU in double zerlegt
 // (U.NI = ganzer Teil, U.NF = Rest), und der Shader rechnet nur den kleinen Versatz vom Kamerapunkt dazu. Das Gitter braucht
 // dafür ganzzahlige Zellen und einen Hash auf ganzen Zahlen – das Simplex-Rauschen aus noise.js hat das nicht.
-export const NAH = /* wgsl */`
+// Gradient-Rauschen mit Ableitungen (Hash + noised): gemeinsam für NAH und den Baustein Meer nah (meer_nah.js), immer mitkompiliert.
+export const NAH_GRUND = /* wgsl */`
 fn nahMurmur33(s: vec3u) -> vec3u {
   let M = 0x5bd1e995u;
   var h = vec3u(1190494759u, 2147483647u, 3559788179u);
@@ -50,6 +51,9 @@ fn nahNoised(i: vec3i, f: vec3f, seed: u32) -> vec4f {
               + u.zxy * vec3f(va - vb - ve + vf, va - vb - vc + vd, va - vc - ve + vg) + u.yzx * u.zxy * (-va + vb + vc - vd + ve - vf - vg + vh));
   return vec4f(v, dd);
 }
+`;
+
+export const NAH = /* wgsl */`
 // Richtungsänderung gegenüber dem Kamerapunkt ê ohne Auslöschung: d − ê für d = (E·ê + q)/|E·ê + q|.
 // Mit q∥ = ê·q, q⊥ = q − ê q∥, A = E + q∥, s² = |q⊥|²/A², r = √(1 + s²): d − ê = ê·(−s²/(r(1 + r))) + q⊥/(A r).
 fn nahDd(q: vec3f) -> vec3f {

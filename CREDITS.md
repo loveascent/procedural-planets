@@ -96,6 +96,8 @@ and are **not** part of the repository. Screenshots in `docs/images/` are render
 | G. Gribb & K. Hartmann, *Fast Extraction of Viewing Frustum Planes from the World-View-Projection Matrix* (2001) | six frustum planes from the matrix rows for tile culling |
 | D. Ohlarik, *Precisions, Precisions* (AGI, 2008) | relative-to-centre (RTC) tiles: vertex positions relative to a per-tile origin against float jitter near the ground |
 | I. Quilez, *Gradient Noise Derivatives* | analytic derivatives of the near-ground detail octaves (normals without extra samples) |
+| M. Finch, *Effective Water Simulation from Physical Models*, GPU Gems ch. 1 (NVIDIA, 2004) | near-sea Gerstner waves: position (eq. 9), tangent frame / normal (eq. 10–12), steepness Q_i, dispersion ω = √(g·2π/L); formulas only, own implementation (`src/rocky/shader/meer_nah.js`, `kamera/wellen.js`) |
+| three.js `WaterMesh.js` and `webgpu_ocean.html` (MIT, © three.js authors) | near-sea shading: layered moving normals with slope factor 1.5, Schlick Fresnel (F0 0.02), sun glint pow(E·R, 100)·2; own implementation with gradient noise instead of the normal map |
 | simondevyoutube, [Quick_Grass](https://github.com/simondevyoutube/Quick_Grass) (MIT, © 2023 simondevyoutube) | blade shape, wind sway, `murmurHash33` for per-blade randomness (own implementation after it) |
 | SimonDev, *3D World Generation* #10 and #11 (YouTube) | ideas: zoom down to eye height, tile precision, grass near the camera (ideas only, no code) |
 | R. Barnes, C. Lehman, D. Mulla, *Priority-Flood* (Computers & Geosciences, 2014) | filling sinks into lakes, drainage directions |

@@ -1,5 +1,6 @@
 import { clamp } from '../logik/zufall.js';
 import { norm, cross, dot, mal3 } from '../logik/genau.js';
+import { wellenHoeheBall } from './wellen.js';
 
 // Spielball in Bodennähe (Bedienung: WASD, Leertaste, Umschalt; B schaltet ein/aus; Maus ziehen = Kurs, Rad = Abstand).
 // Alles in double auf der CPU, im Planetenraum (der Ball steht auf dem Planeten, die Planetendrehung trägt ihn mit):
@@ -50,9 +51,11 @@ export function spielerSchritt(S, dt, BODEN, zeit) {
     SP.R = ausrichten([0, 3, 6].flatMap((i) => dreh(SP.R.slice(i, i + 3), a, w)));
     SP.roll += w; SP.strecke += ds;
   }
-  // senkrecht: Wasser = schwimmen (Mitte auf Meereshöhe, halb eingetaucht, Auf und Ab 0,1 m), sonst Schwerkraft
+  // senkrecht: Wasser = schwimmen (Mitte auf Meereshöhe, halb eingetaucht, Auf und Ab mit der Gerstner-Höhe am Ball, sonst 0,1 m), sonst Schwerkraft
   if (wasser) {
-    const ziel = -SP.radius + Math.sin(zeit * 2.2) * 0.1;
+    // Wellenhöhe am Ball aus derselben Gerstner-Summe wie der Eckpunkt-Shader (wellen.js); ohne Wellen wie bisher ±0,1 m
+    const eta = S.meerWellen && S.boden ? wellenHoeheBall(SP.p, zeit, BODEN.ballTiefe) : null;
+    const ziel = -SP.radius + (eta !== null ? eta : Math.sin(zeit * 2.2) * 0.1);
     SP.h += (ziel - SP.h) * Math.min(1, dt * 8); SP.vy = 0;
   } else {
     if (T.Space && SP.h <= 1e-4 && SP.vy <= 0) SP.vy = 5;

@@ -84,8 +84,10 @@ export const SCENE_PLANET = /* wgsl */`
     // Wellen: Neigungen aus animiertem Rauschen; was unter ein Pixel fällt, wird Rauigkeit (Toksvig/Cox–Munk)
     let tm = U.cam.w;
     let wo = hook_wellen(d, tm, pix, U.Wl.x);
-    let gw = wo.gw;
-    let varSub = wo.varSub;
+    // Wasser nah (meer_nah.js): Gerstner-Neigung aus dem Eckpunkt-Shader + zwei feine Lagen; weit weg alles 0 (mn.wn = 0) = alter Zweig
+    let mn = hook_meer_nah(vin.q, d, vin.wg, pix, length(vin.rel));
+    let gw = wo.gw + mn.gw;
+    let varSub = wo.varSub + mn.varSub;
     let nW = normalize(d - gw);
     nOut = nW;
     let alpha = sqrt(0.0064 + wo.rau + varSub * 2.0);
@@ -108,7 +110,15 @@ export const SCENE_PLANET = /* wgsl */`
     let deep = wkb.deep;
     let body = wkb.body;
     col = (1.0 - Fv) * body + Fv * sky + spec;
-    col = hook_brandung(col, d, tm, Esh, muS, skyAmb, depth, inland, U.Br.x);
+    if (mn.wn > 0.0) {
+      // Wasser nah, Farbe wie WaterMesh: albedo = mix(Streufarbe, Spiegel + Sonnenglanz, Fresnel); Sonnenglanz pow(E·R, 100)·2 (R = reflect(−Sonne, N)),
+      // nur wo die Neigung nicht unter Pixelgröße verschmiert (varSub). Streufarbe: Meeresboden im Flachen (bed·Tz), sonst Tiefenfarbe, mal Licht (Sonne + Himmel).
+      let spWM = pow(max(dot(V, reflect(-L, Nn)), 0.0), 100.0) * 2.0 * Esh / PI * (1.0 - smoothstep(0.004, 0.03, varSub));
+      let lit = Esh * max(muS, 0.0) / PI + skyAmb;
+      let bodyN = (wkb.bed * wkb.tz + wkb.deep * 2.5 * (1.0 - wkb.tz)) * lit;
+      col = mix(col, (1.0 - Fv) * bodyN + Fv * (sky + spWM), mn.wn);
+    }
+    col = hook_brandung(col, d, tm, Esh, muS, skyAmb, depth, inland, U.Br.x, mn.kamm, mn.nz, mn.wn);
     col += deep * skyAmb * 0.5;
     albOut = deep;
     roughOut = alpha;

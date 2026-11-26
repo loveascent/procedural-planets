@@ -7,7 +7,8 @@ import { PATCH_G } from './patch.js';
 export const SCENE_VERTEX = /* wgsl */`
 const PATCH_G = ${PATCH_G}.0;
 @group(1) @binding(0) var<uniform> D: vec4f;   // Radius, LOD im Vertex-Shader, Relief-Höhe (Verschiebung), Relief-Höhe (für Wolken)
-struct PV { @builtin(position) pos: vec4f, @location(0) obj: vec3f, @location(1) world: vec3f, @location(2) rel: vec3f }
+// q = Ruheort (ohne Wellenverschiebung) relativ zur Kamera im Planetenraum, wg = Gerstner-Neigung (xyz) und Kammwert (w) – nur für Wasser nah (meer_nah.js)
+struct PV { @builtin(position) pos: vec4f, @location(0) obj: vec3f, @location(1) world: vec3f, @location(2) rel: vec3f, @location(3) q: vec3f, @location(4) wg: vec4f }
 @vertex fn vsPlanet(@location(0) aPos: vec3f) -> PV {
   let d = normalize(aPos);
   let disp = hook_relief(d, D.y, D.z);
@@ -16,6 +17,8 @@ struct PV { @builtin(position) pos: vec4f, @location(0) obj: vec3f, @location(1)
   o.obj = d;
   o.world = modelM() * p;
   o.rel = o.world - U.cam.xyz;
+  o.q = vec3f(0.0);
+  o.wg = vec4f(0.0);
   o.pos = U.vp * vec4f(o.world, 1.0);
   return o;
 }
@@ -23,16 +26,18 @@ struct PV { @builtin(position) pos: vec4f, @location(0) obj: vec3f, @location(1)
 // Höhe über der Kugel (in Radien) an der Richtung d. Ohne Bodennähe (U.Nf.w = 0) genau wie bisher hook_relief.
 // Mit Bodennähe: Kartenhöhe + Feindetail + Nah-Oktaven (shader/nah.js), dieselbe Summe wie im Pixel-Shader, ausgeblendet nach
 // dem Eckpunktabstand pixV (Bogenmaß). q = Ort relativ zur Kamera im Planetenraum (für die Nah-Oktaven).
-fn bodenHoehe(d: vec3f, q: vec3f, lod: f32, pixV: f32, hz: f32) -> f32 {
-  if (U.Nf.w < 0.5) { return hook_relief(d, lod, hz); }
-  if (hz <= 0.0) { return 0.0; }
+// .x = Höhe, .y = Meerestiefe in Karteneinheiten (Meeresspiegel − Kartenhöhe; ≤ 0 = Land) für die Wellen (meer_nah.js)
+fn bodenHoeheW(d: vec3f, q: vec3f, lod: f32, pixV: f32, hz: f32) -> vec2f {
+  if (U.Nf.w < 0.5) { return vec2f(hook_relief(d, lod, hz), -1.0); }
+  if (hz <= 0.0) { return vec2f(0.0, -1.0); }
   let F = toFace(d, vec3f(0.0), vec3f(0.0));
   let T = texFaceLod(tHm, F, U.T.x, lod);
   let g0 = T.z * F.jx + T.w * F.jy;
   let fd = hook_feindetail(d, pixV, 1.5708 / U.T.x, T.x, g0, 1.0, U.Fd.x);
   let nh = hook_nah(q, pixV, fd.h, fd.g, g0, 1.0, U.Fd.x);
-  return hz * max(nh.h - U.T.z, 0.0);
+  return vec2f(hz * max(nh.h - U.T.z, 0.0), U.T.z - nh.h);
 }
+fn bodenHoehe(d: vec3f, q: vec3f, lod: f32, pixV: f32, hz: f32) -> f32 { return bodenHoeheW(d, q, lod, pixV, hz).x; }
 
 // Kugelpunkt-Versatz zur Mitte aus a, b ∈ [−½, ½] (Taylor-Glieder aus genau.js, kachelTaylor): Kacheln und Grasfeld
 fn taylorOrt(a: vec2f, Ds: vec3f, Dt: vec3f, Dss: vec3f, Dst: vec3f, Dtt: vec3f) -> vec3f {
@@ -77,7 +82,8 @@ fn kachelGeo(g: vec3f, inst: vec4f, cr: vec4f, pc: vec4f, Ds: vec4f, Dt: vec4f, 
 // Bodennähe: Feindetail und Kartenstufe nach dem ABSTAND ausblenden, nicht nach der Kachelgröße (CDLOD, Strugar 2009: die
 // Näherung muss über den ganzen Datensatz gleich sein, sonst bekommen Nachbarkacheln verschiedener Stufe an der Naht verschiedene
 // Höhen → Stufen). Abstand → größter Punktabstand, den die Teilungsregel (netz.js: teilen unter 1,1·Größe·SPLIT) dort zulässt.
-fn kachelHoehe(G: KG, inst: vec4f) -> f32 {
+// (Höhe, Meerestiefe in Karteneinheiten, Eckpunktabstand pixV) – Tiefe und pixV braucht meerVertex (Wellen), nur nahe der Kamera
+fn kachelHoeheW(G: KG, inst: vec4f) -> vec3f {
   let M = modelM();
   let fern = 1.5708 / (PATCH_G * 1.1 * D.y);
   let rel0 = M * G.a + G.off;                       // Punkt auf der Kugel relativ zur Kamera
@@ -85,8 +91,10 @@ fn kachelHoehe(G: KG, inst: vec4f) -> f32 {
   let k0 = hook_relief(G.d, G.lod, D.z);
   let pixV = select(inst.w * 1.5708 / PATCH_G, length(rtcPunkt(G.a, G.b, G.off, D.x, k0)) * fern, U.Nf.w > 0.5);
   let lodV = select(G.lod, max(log2(U.T.x * pixV / 1.5708), 0.0), U.Nf.w > 0.5);
-  return bodenHoehe(G.d, transpose(M) * rel0, lodV, pixV, D.z);
+  let bw = bodenHoeheW(G.d, transpose(M) * rel0, lodV, pixV, D.z);
+  return vec3f(bw.x, bw.y, pixV);
 }
+fn kachelHoehe(G: KG, inst: vec4f) -> f32 { return kachelHoeheW(G, inst).x; }
 
 // Zwischengespeicherte Kachel-Höhen (netz/kachelcache.js): je Kachel PW² Werte, Platz = pc.w − 1 (pc.w = 0: nicht gespeichert, dann wird gerechnet).
 const PW = ${PATCH_G + 3}u;
@@ -103,8 +111,18 @@ const PW = ${PATCH_G + 3}u;
   var k: f32;
   if (pc.w > 0.5) { k = hLies[(u32(pc.w) - 1u) * PW * PW + vi]; } else { k = kachelHoehe(G, inst); }
   k = k - skirt;
+  // Wasser nah: Gerstner-Verschiebung (nur Eckpunkte nahe der Kamera; Tiefe und Eckpunktabstand dafür frisch gerechnet, der Rest kommt aus dem Zwischenspeicher)
+  let M = modelM();
+  let q = transpose(M) * (M * G.a + G.off);
+  var mv = MnV(vec3f(0.0), vec3f(0.0), 0.0);
+  if (U.Wn.x > 0.0 && U.Nf.w > 0.5 && length(q) * U.Wn.y < U.Wn.z) {
+    let kw = kachelHoeheW(G, inst);
+    mv = meerVertex(q, G.d, kw.z, kw.y);
+  }
   o.obj = G.d;
-  o.rel = rtcPunkt(G.a, G.b, G.off, D.x, k);
+  o.q = q;
+  o.wg = vec4f(mv.gw, mv.kamm);
+  o.rel = rtcPunkt(G.a, G.b, G.off, D.x, k) + M * mv.dis;
   o.world = o.rel + U.cam.xyz;
   o.pos = U.vpRel * vec4f(o.rel, 1.0);
   return o;
@@ -131,7 +149,7 @@ const PW = ${PATCH_G + 3}u;
 // Ergebnis: Höhe über der Kugel in Radien. Wird auf die CPU zurückgelesen (ein Bild Verzug).
 export const SCENE_BODEN = /* wgsl */`
 // Zweite Messstelle: der Spielball (U.Bp.xyz, Planetenraum; Bp.w = 1 wenn da). bodenOut[2] = Bodenhöhe dort, bodenOut[3] = 1 wenn dort Wasser
-// (Kartenhöhe unter dem Meeresspiegel U.T.z). Nah-Oktaven brauchen q = Kugelpunkt relativ zur Kamera (Planetenraum), wie bei den Kacheln: U.Bq.
+// (Kartenhöhe unter dem Meeresspiegel U.T.z; dort die Tiefe, für die Wellenhöhe am Ball). Nah-Oktaven brauchen q = Kugelpunkt relativ zur Kamera (Planetenraum), wie bei den Kacheln: U.Bq.
 @group(2) @binding(0) var<storage, read_write> bodenOut: array<f32, 4>;
 @compute @workgroup_size(1) fn csBoden() {
   let d = U.Ne.xyz;
@@ -140,7 +158,7 @@ export const SCENE_BODEN = /* wgsl */`
   if (U.Bp.w > 0.5) {
     let b = U.Bp.xyz;
     bodenOut[2] = bodenHoehe(b, transpose(modelM()) * U.Bq.xyz, 0.0, 1e-12, D.z);
-    bodenOut[3] = select(0.0, 1.0, texDirLod(tHm, b, U.T.x, 0.0).x - U.T.z < 0.0);
+    bodenOut[3] = max(U.T.z - texDirLod(tHm, b, U.T.x, 0.0).x, 0.0);   // Meerestiefe in Karteneinheiten, > 0 = Wasser
   }
 }
 `;

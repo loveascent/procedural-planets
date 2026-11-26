@@ -5,6 +5,8 @@ import { t } from '../../i18n';
 // ext: { fail, OFFSCREEN, canvas, S, VF, COMMON, NOISE, GEN, CLOUDGEN, SKY_GEN_WGSL, TRANS, MIP, UDECL, TEXH, VOLC, VOLC_AUS, HYDRO_WARP, WELLEN, WELLEN_AUS, ATMO, ATMO_AUS, ATMO_POST, ATMO_POST_AUS, BLOOM, BLOOM_AUS, FLARE, FLARE_AUS, SCHATTEN, SCHATTEN_AUS, SAUM, SAUM_AUS, EROSION, EROSION_AUS, FLUSS_GEN, FLUSS_GEN_AUS, FLUSS_SZENE, FLUSS_SZENE_AUS, STIL_ORIGINAL, STIL_ORIGINAL_AUS, TERRASSEN, TERRASSEN_AUS, FEINDETAIL, FEINDETAIL_AUS, WASSER, WASSER_AUS, BRANDUNG, BRANDUNG_AUS, MEEREIS, MEEREIS_AUS, KAVITAET, KAVITAET_AUS, GEOMORPH, GEOMORPH_AUS, RELIEF, RELIEF_AUS, HIMMEL, HIMMEL_AUS, SONNE, SONNE_AUS, BIOM_CD, BIOM_CD_AUS, BIOM_ERDE, BIOM_ERDE_AUS, GEBIRGE, GEBIRGE_AUS, STIL_ORIGINAL_WOLKEN, STIL_ORIGINAL_WOLKEN_AUS, STIL_ORIGINAL_LEUCHTSAUM, STIL_ORIGINAL_LEUCHTSAUM_AUS, ANSICHTEN_DEBUG, ANSICHTEN_DEBUG_AUS, WOLKEN, WOLKEN_AUS, SCENE, SKY_DRAW_WGSL, POST, MSAA, adapter*, device*, format*, context*, L* }  (* = lebender Zustand, per Getter/Setter)
 import { KRATER } from '../shader/krater.js';
 import { SPIELER } from '../shader/spieler.js';
+import { NAH_GRUND } from '../shader/nah.js';
+import { MEER_NAH, MEER_NAH_AUS } from '../shader/meer_nah.js';
 export function createGpuStart(ext) {
   const { fail, OFFSCREEN, canvas, S, VF, COMMON, NOISE, GEN, CLOUDGEN, SKY_GEN_WGSL, TRANS, MIP, UDECL, TEXH, VOLC, VOLC_AUS, HYDRO_WARP, WELLEN, WELLEN_AUS, ATMO, ATMO_AUS, ATMO_POST, ATMO_POST_AUS, BLOOM, BLOOM_AUS, FLARE, FLARE_AUS, SCHATTEN, SCHATTEN_AUS, SAUM, SAUM_AUS, EROSION, EROSION_AUS, FLUSS_GEN, FLUSS_GEN_AUS, FLUSS_SZENE, FLUSS_SZENE_AUS, STIL_ORIGINAL, STIL_ORIGINAL_AUS, TERRASSEN, TERRASSEN_AUS, FEINDETAIL, FEINDETAIL_AUS, WASSER, WASSER_AUS, BRANDUNG, BRANDUNG_AUS, MEEREIS, MEEREIS_AUS, KAVITAET, KAVITAET_AUS, GEOMORPH, GEOMORPH_AUS, RELIEF, RELIEF_AUS, HIMMEL, HIMMEL_AUS, SONNE, SONNE_AUS, BIOM_CD, BIOM_CD_AUS, BIOM_ERDE, BIOM_ERDE_AUS, GEBIRGE, GEBIRGE_AUS, STIL_ORIGINAL_WOLKEN, STIL_ORIGINAL_WOLKEN_AUS, STIL_ORIGINAL_LEUCHTSAUM, STIL_ORIGINAL_LEUCHTSAUM_AUS, ANSICHTEN_DEBUG, ANSICHTEN_DEBUG_AUS, WOLKEN, WOLKEN_AUS, NAH, NAH_AUS, GRAS, GRAS_AUS, SCENE, SKY_DRAW_WGSL, POST, MSAA } = ext;
   async function initGPU() {
@@ -88,6 +90,7 @@ export function createGpuStart(ext) {
     geomorph: { an: () => S.mesh === 1, pipelines: ['planet', 'kachel'] },
     relief: { an: () => S.relief > 0 && S.style !== 'orig', pipelines: ['planet', 'cloud', 'boden', 'grasWahl', 'kachel'] },
     nah: { an: () => S.boden && S.nahOkt && S.detail > 0, pipelines: ['planet', 'boden', 'grasWahl', 'kachel'] },
+    meerNah: { an: () => S.boden && S.meerWellen, pipelines: ['planet'] },   // Wasser nah: Gerstner-Wellen, feine Lagen (shader/meer_nah.js)
     gras: { an: () => S.boden && S.gras, pipelines: ['gras', 'grasWahl'] },
     sky: { an: () => S.nebula > 0 || S.stars > 0, pipelines: ['bg', 'nebGen'] },
     sun: { an: () => S.modSun, pipelines: ['bg'] },
@@ -123,6 +126,7 @@ export function createGpuStart(ext) {
     const kav = an('cavity') ? KAVITAET : KAVITAET_AUS;
     const geo = an('geomorph') ? GEOMORPH : GEOMORPH_AUS;
     const nah = an('nah') ? NAH : NAH_AUS;
+    const mnh = an('meerNah') ? MEER_NAH : MEER_NAH_AUS;
     const gra = an('gras') ? GRAS : GRAS_AUS;
     const rel = an('relief') ? RELIEF : RELIEF_AUS;
     const him = an('sky') ? HIMMEL : HIMMEL_AUS;
@@ -136,7 +140,7 @@ export function createGpuStart(ext) {
     const mods = {
       gen: [COMMON + NOISE + ero + vol + fluGen + geb + GEN, 'gen'], cloudGen: [COMMON + NOISE + CLOUDGEN, 'cloudGen'], nebGen: [SKY_GEN_WGSL, 'nebGen'],
       trans: [TRANS, 'trans'], mip16: [MIP('rgba16float'), 'mip16'], mip8: [MIP('rgba8unorm'), 'mip8'],
-      scene: [UDECL + COMMON + TEXH + NOISE + sto + ter + fdt + nah + wsb + brd + eis + kav + geo + rel + bcd + ber + wor + dbg + fluSzene + ero + vol + wel + sch + luft + wol + SCENE + gra + SPIELER + him + son, 'scene'],
+      scene: [UDECL + COMMON + TEXH + NOISE + sto + ter + fdt + NAH_GRUND + nah + mnh + wsb + brd + eis + kav + geo + rel + bcd + ber + wor + dbg + fluSzene + ero + vol + wel + sch + luft + wol + SCENE + gra + SPIELER + him + son, 'scene'],
       post: [UDECL + COMMON + TEXH + `@group(1) @binding(3) var tTiefe: ${MSAA > 1 ? 'texture_depth_multisampled_2d' : 'texture_depth_2d'};
 ` + luft + luftPost + blm + flr + saum + leu + POST, 'post'],
     };

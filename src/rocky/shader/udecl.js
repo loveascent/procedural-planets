@@ -52,6 +52,11 @@ struct Uf {
   Bq: vec4f,              // Spielball: Punkt auf der Kugel unter dem Ball relativ zur Kamera (Welt, Radien) – q für die Nah-Oktaven wie bei Kacheln
   Sa: vec4f, Sb: vec4f, Sc: vec4f,   // Spielball: Ausrichtung Ball → Welt (Spalten), Sa.w = Ball da (1/0)
   Gk: vec4u,              // Gras: Plätze je Detailstufe (xyz), Stempel der gespeicherten Bodenhöhen
+  Wn: vec4f,              // Meer nah: Wellenhöhe-Skala (0 = aus), Planetenradius (m), Ausblendende Eckpunkte (m), Ausblendende Pixel (m)
+  Wd: array<vec4f, 4>,    // Meer nah, je Welle: Richtung (Planetenraum, tangential an der Kamera), Wellenzahl k (rad/m)
+  We: array<vec4f, 4>,    // Meer nah, je Welle: Amplitude (m, mit Skala), Steilheit Q_i, Phase (rad, mit Zeit), Wellenlänge (m)
+  Wx: vec4f, Wy: vec4f,   // Meer nah: Achsen Ost/Nord an der Kamera (Planetenraum), w = Zellgröße (m) der Rauschlage 0 / 1
+  Wr: array<vec4f, 2>,    // Meer nah, je Rauschlage: ganze Zelle der Kamera (xy), Rest in der Zelle (zw)
 }
 // Luft im Nachbild endet an der Szene (Gelände), nicht an der glatten Kugel; < 0 = wie bisher bis zur Kugel
 var<private> luftEnde: f32 = -1.0;
@@ -77,5 +82,5 @@ struct VO { @builtin(position) pos: vec4f, @location(0) uv: vec2f }
 `;
 
 // Lage der neuen Felder im Uniform-Puffer (Zahlen ab Pufferanfang, wie struct Uf oben). Alles davor: siehe zeichnen.js.
-export const UO = { Tf: 360, Fw: 364, vpRel: 204, Ne: 220, Nf: 224, Bd: 228, Gc: 232, Gp: 236, GDs: 240, GDt: 244, GDss: 248, GDst: 252, GDtt: 256, Gi: 260, NI: 264, NF: 312, Bp: 368, Sp: 372, Bq: 376, Sa: 380, Sb: 384, Sc: 388, Gk: 392 };
-export const U_FLOATS = 396;
+export const UO = { Tf: 360, Fw: 364, vpRel: 204, Ne: 220, Nf: 224, Bd: 228, Gc: 232, Gp: 236, GDs: 240, GDt: 244, GDss: 248, GDst: 252, GDtt: 256, Gi: 260, NI: 264, NF: 312, Bp: 368, Sp: 372, Bq: 376, Sa: 380, Sb: 384, Sc: 388, Gk: 392, Wn: 396, Wd: 400, We: 416, Wx: 432, Wy: 436, Wr: 440 };
+export const U_FLOATS = 448;

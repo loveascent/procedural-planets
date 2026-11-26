@@ -70,7 +70,7 @@ export function createSchleife(ext) {
     } else gb.hidden = true;
     // Stillstand: ändert sich nichts am Bild, wird nicht neu gezeichnet (Akku, Handy, schwache Grafik). Die Drehung zählt erst ab ~0,05°
     // (≈ 1 Pixel); Wellen und Wolken laufen nur, wenn sie an sind und etwas zeigen. Karten-Aufträge und Bausteinwechsel zeichnen immer.
-    const bewegtSich = (S.modWaves && ext.seaH > 0.01) || (S.modClouds && S.cover > 0) || BODEN.grasSichtbar || (S.spieler && S.boden);   // Gras: Wind, Spielball: Bewegung
+    const bewegtSich = (S.modWaves && ext.seaH > 0.01) || (S.modClouds && S.cover > 0) || BODEN.grasSichtbar || BODEN.meerSichtbar || (S.spieler && S.boden);   // Gras: Wind, Spielball: Bewegung
     const sig = [JSON.stringify(S), cam.yaw, cam.pitch, cam.dist, cam.tDist, Math.floor(ext.spin / 8.7e-4), bewegtSich ? Math.floor(ext.simTime * 30) : 0,
       ext.seaH, RS.nebReady, RS.cloudReady, ext.regenBusy, canvas.width, canvas.height].join('|');
     const gleich = sig === ext.letzteSig && ext.P.planet === ext.letztePipe && !ext.jobs.length && Math.abs(cam.dist - cam.tDist) < 1e-4;
