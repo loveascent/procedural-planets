@@ -8,6 +8,7 @@ import { BODEN, augenHoehe } from '../kamera/kamera.js';
 import { UO } from '../shader/udecl.js';
 import { SP, spielerStart, spielerKamera } from '../kamera/spieler.js';
 import { createGrasLauf } from './graslauf.js';
+import { createKachelCache } from '../netz/kachelcache.js';
 import { HAPPEN } from '../shader/patch.js';
 
 // 4×4, spaltenweise: Verschiebung um k·v
@@ -18,6 +19,7 @@ const verschiebung = (v, k = 1) => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, k * v[0]
 export function createZeichnen(ext) {
   const { S, coarse, RS, eroOct, cloudRes, nebRes, cycA, cycB, canvas, ensureTargets, updateTrans, drawBiome, atmoParams, cam, fitDist, updateCyclones, CLOUD_PERIOD, SPLIT, mainGroup, buildPatches, PATCH_G, OFFSCREEN } = ext;
   const grasLauf = createGrasLauf(ext);
+  const kachelCache = createKachelCache(ext);   // Höhen der Gelände-Kacheln zwischenspeichern (Bodennähe)
   function sunDir() {
     const az = S.sunAz * Math.PI / 180, el = S.sunEl * Math.PI / 180;
     return [Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az)];
@@ -257,7 +259,11 @@ export function createZeichnen(ext) {
       // Frustum im Planetenraum: C = vpRel · [M | −Auge] (Gribb & Hartmann, genau.js)
       const A4 = [M64[0], M64[1], M64[2], 0, M64[3], M64[4], M64[5], 0, M64[6], M64[7], M64[8], 0, -eye[0], -eye[1], -eye[2], 1];
       const ebenen = S.frustum ? seitenEbenen(mul64(vpRel, A4)) : null;
-      buildPatches(ext.meshPlanet, { eo, maxDepth: S.boden ? Math.max(tiefe0, S.bodenTiefe) : tiefe0, ebenen, M64, auge: eye, huelle: (orig ? 0 : S.relief) * 1.2 + 0.002 });
+      // Höhen-Zwischenspeicher: nur in Bodennähe (sonst rechnet vsPatch nur eine Kartenabfrage) und nicht mit Geomorphing (Gitterort wandert mit dem Abstand)
+      kachelCache.vorbereiten(ext.meshPlanet.inst, S.boden && S.hoeheCache && S.mesh !== 1, [JSON.stringify(S, (k, v) => (k === 'spin' ? undefined : v)), RS.nShown, ext.seaH].join('|'), ext.P.kachel, ext.jobs.length > 0);
+      buildPatches(ext.meshPlanet, { eo, maxDepth: S.boden ? Math.max(tiefe0, S.bodenTiefe) : tiefe0, ebenen, M64, auge: eye, huelle: (orig ? 0 : S.relief) * 1.2 + 0.002, cache: kachelCache });
+      kachelCache.rechnen(enc, ext.P.kachel, g0, RS.bgDrawPlanet);
+      RS.hoeheCache = { n: kachelCache.n, ...kachelCache.stat, belegt: kachelCache.belegt, aktiv: kachelCache.aktiv };
       RS.kacheln = ext.meshPlanet.n; RS.kachelnWeg = ext.meshPlanet.culled;
     }
     const mitGras = gras && ext.P.gras && ext.P.grasWahl;
@@ -273,6 +279,7 @@ export function createZeichnen(ext) {
     sp.setBindGroup(1, RS.bgDrawPlanet);
     if (mitGras) grasLauf.zeichnen(sp, ext.P.gras);
     sp.setPipeline(ext.P.planet);
+    sp.setBindGroup(2, kachelCache.lesegruppe());
     sp.setVertexBuffer(0, ext.meshPlanet.vb);
     sp.setVertexBuffer(1, ext.meshPlanet.inst);
     sp.setIndexBuffer(ext.meshPlanet.ib, 'uint32');

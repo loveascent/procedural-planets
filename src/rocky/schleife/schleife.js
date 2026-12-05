@@ -53,6 +53,8 @@ export function createSchleife(ext) {
     }
     if (S.rotate) ext.spin += S.spin * Math.PI / 180 * dt * Math.pow(clamp((cam.dist - 1) / 1.2, 0, 1), S.spinZoom);
     ext.simTime += dt;
+    if (S.spielerAus && BODEN.gueltig && cam.dist - (1 + BODEN.h) > 2000 / (S.radiusKm * 1000)) S.spielerAus = false;   // wieder hoch oben: beim nächsten Landen startet der Ball erneut
+    if (S.boden && BODEN.gueltig && !S.spieler && !S.spielerAus && cam.dist - (1 + BODEN.h) < 300 / (S.radiusKm * 1000)) { S.spieler = true; changed({ k: 'spieler' }); buildUI(); }   // unter 300 m über dem Gelände: Spielball von selbst an (wie nachUmschalten in main.js)
     spielerSchritt(S, dt, BODEN, ext.simTime);   // Spielball (nur mit S.spieler)
     const enc = ext.device.createCommandEncoder();
     // Erzeugung im Zeitbudget
@@ -101,7 +103,7 @@ export function createSchleife(ext) {
   const planetsApi = {
     S, get busy() { return ext.jobs.length > 0 || ext.regenBusy > 0; },
     /** Messwerte für Tests: gezeichnete und weggeschnittene Kacheln, Bodenhöhe unter der Kamera, Abstand. */
-    get info() { return { kacheln: RS.kacheln, kachelnWeg: RS.kachelnWeg, bodenH: BODEN.h, bodenGueltig: BODEN.gueltig, dist: cam.dist, gras: BODEN.grasSichtbar, ballH: BODEN.ballH, ballWasser: BODEN.ballWasser, ballGueltig: BODEN.ballGueltig, spieler: S.spieler ? { p: SP.p, fw: SP.fw, h: SP.h, vy: SP.vy, roll: SP.roll, strecke: SP.strecke, imWasser: SP.imWasser } : null }; },
+    get info() { return { kacheln: RS.kacheln, kachelnWeg: RS.kachelnWeg, hoeheCache: RS.hoeheCache, bodenH: BODEN.h, bodenGueltig: BODEN.gueltig, dist: cam.dist, gras: BODEN.grasSichtbar, ballH: BODEN.ballH, ballWasser: BODEN.ballWasser, ballGueltig: BODEN.ballGueltig, spieler: S.spieler ? { p: SP.p, fw: SP.fw, h: SP.h, vy: SP.vy, roll: SP.roll, strecke: SP.strecke, imWasser: SP.imWasser } : null }; },
     set(k, v) { S[k] = v; if (k === 'style') { buildUI(); regenerate(); } else if (k === 'seed') newSeed(v); else changed({ k }); buildUI(); },
     async finish() {
       await ext.variantenNachziehen();   // Baustein-Varianten fertig übersetzt und eingesetzt, bevor Bilder entstehen

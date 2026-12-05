@@ -60,7 +60,7 @@ export function createMenu(ext) {
     $('t-title').textContent = S.moon ? t('Mond', 'Moon') : t('Gesteinsplanet', 'Rocky planet');
     $('version').textContent = __VERSION__;
     $('panel-title').textContent = t('Regler', 'Controls');
-    $('t-hint').textContent = coarse ? t('wischen: drehen · zwei Finger: zoomen', 'swipe: turn · pinch: zoom') : t('ziehen: drehen · Rad: zoomen', 'drag: turn · wheel: zoom');
+    $('t-hint').textContent = S.spieler && S.boden ? t('WASD / Pfeile: gehen · Leertaste: springen · Maus ziehen: Kurs · B: Ball aus', 'WASD / arrows: walk · Space: jump · drag: heading · B: ball off') : coarse ? t('wischen: drehen · zwei Finger: zoomen', 'swipe: turn · pinch: zoom') : t('ziehen: drehen · Rad: zoomen', 'drag: turn · wheel: zoom');
     $('mode-tag').textContent = S.style === 'orig' ? 'Original 1:1 (colordodge)' : t('+20 % besser', '+20 % better');
     $('credits').innerHTML = t(
       'Echtzeit-WebGPU, keine Bilddateien. Grundform nach <a href="https://github.com/colordodge/ProceduralPlanet" target="_blank" rel="noopener">colordodge/ProceduralPlanet</a> (WTFPL). Idee: loveascent. <a href="https://github.com/loveascent/procedural-planets" target="_blank" rel="noopener">Quellcode</a>',

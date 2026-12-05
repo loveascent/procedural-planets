@@ -47,6 +47,9 @@ export function createGpuStart(ext) {
       boden: ext.device.createBindGroupLayout({ entries: [{ binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'storage' } }] }),
       grasW: ext.device.createBindGroupLayout({ entries: [1, 2, 3].map((binding) => ({ binding, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'storage' } })) }),   // Gras-Vorlauf csGras
       grasR: ext.device.createBindGroupLayout({ entries: [{ binding: 4, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } }] }),
+      kachelR: ext.device.createBindGroupLayout({ entries: [{ binding: 5, visibility: GPUShaderStage.VERTEX, buffer: { type: 'read-only-storage' } }] }),   // Höhen-Zwischenspeicher lesen (vsPatch)
+      kachelW: ext.device.createBindGroupLayout({ entries: [{ binding: 6, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'storage' } },
+        { binding: 7, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'read-only-storage' } }, { binding: 8, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'read-only-storage' } }] }),   // csKachel: Höhen, Liste, Instanzen
       draw: ext.device.createBindGroupLayout({ entries: [{ binding: 0, visibility: VFC, buffer: {} }] }),
       post: ext.device.createBindGroupLayout({ entries: [{ binding: 0, visibility: VF, buffer: {} }, tex(1), tex(2),
         { binding: 3, visibility: VF, texture: { sampleType: 'depth', multisampled: MSAA > 1 } }] }),   // Tiefe der Szene (Luft endet am Gelände)
@@ -77,14 +80,14 @@ export function createGpuStart(ext) {
     rivers: { an: () => S.rivers !== 0, pipelines: ['gen', 'planet'] },
     original: { an: () => S.style === 'orig', pipelines: ['planet', 'cloud', 'comp'] },
     terraces: { an: () => S.terrace > 0, pipelines: ['planet'] },
-    detail: { an: () => S.detail > 0, pipelines: ['planet', 'boden', 'grasWahl'] },
+    detail: { an: () => S.detail > 0, pipelines: ['planet', 'boden', 'grasWahl', 'kachel'] },
     surf: { an: () => S.foam > 0, pipelines: ['planet'] },
     waterbody: { an: () => S.modWaterBody, pipelines: ['planet'] },
     ice: { an: () => S.modIce && S.palette === 'earth', pipelines: ['planet'] },
     cavity: { an: () => S.modCavity, pipelines: ['planet'] },
-    geomorph: { an: () => S.mesh === 1, pipelines: ['planet'] },
-    relief: { an: () => S.relief > 0 && S.style !== 'orig', pipelines: ['planet', 'cloud', 'boden', 'grasWahl'] },
-    nah: { an: () => S.boden && S.nahOkt && S.detail > 0, pipelines: ['planet', 'boden', 'grasWahl'] },
+    geomorph: { an: () => S.mesh === 1, pipelines: ['planet', 'kachel'] },
+    relief: { an: () => S.relief > 0 && S.style !== 'orig', pipelines: ['planet', 'cloud', 'boden', 'grasWahl', 'kachel'] },
+    nah: { an: () => S.boden && S.nahOkt && S.detail > 0, pipelines: ['planet', 'boden', 'grasWahl', 'kachel'] },
     gras: { an: () => S.boden && S.gras, pipelines: ['gras', 'grasWahl'] },
     sky: { an: () => S.nebula > 0 || S.stars > 0, pipelines: ['bg', 'nebGen'] },
     sun: { an: () => S.modSun, pipelines: ['bg'] },
@@ -139,7 +142,7 @@ export function createGpuStart(ext) {
     };
     const M = {};
     const braucht = (...ks) => !only || ks.some((k) => only.includes(k));
-    const mkeys = { gen: braucht('gen'), scene: braucht('bg', 'planet', 'cloud', 'boden', 'gras', 'grasWahl', 'spieler'), post: braucht('comp', 'down', 'up', 'fin'), cloudGen: braucht('cloudGen') && an('clouds'), nebGen: braucht('nebGen') && an('sky'), trans: braucht('trans') && an('air') };
+    const mkeys = { gen: braucht('gen'), scene: braucht('bg', 'planet', 'cloud', 'boden', 'gras', 'grasWahl', 'spieler', 'kachel'), post: braucht('comp', 'down', 'up', 'fin'), cloudGen: braucht('cloudGen') && an('clouds'), nebGen: braucht('nebGen') && an('sky'), trans: braucht('trans') && an('air') };
     for (const [k, [code, label]] of Object.entries(mods)) if (k === 'cloudGen' || k === 'nebGen' || k === 'trans' ? mkeys[k] : (!only || mkeys[k])) M[k] = ext.device.createShaderModule({ code, label });
     const pl = (...ls) => ext.device.createPipelineLayout({ bindGroupLayouts: ls });
     const comp = (m, lay, entry = 'main', layout = null) => ext.device.createComputePipelineAsync({ layout: layout || pl(lay), compute: { module: m, entryPoint: entry } });
@@ -163,11 +166,12 @@ export function createGpuStart(ext) {
       gen: () => comp(M.gen, ext.L.genH), cloudGen: () => comp(M.cloudGen, ext.L.gen8), nebGen: () => comp(M.nebGen, ext.L.gen16, 'skyGen'), trans: () => comp(M.trans, ext.L.trans),
       mip16: () => comp(M.mip16, ext.L.mip16), mip8: () => comp(M.mip8, ext.L.mip8),
       bg: () => rend(M.scene, 'vsFull', 'fsBg', scene, hdr, { depth: 'hinten', ms: true }),   // Tiefe 0 = fern: nur wo noch nichts steht
-      planet: () => rend(M.scene, 'vsPatch', 'fsPlanet', scene, hdr, { mesh: 'patch', depth: 'write', ms: true }),
+      planet: () => rend(M.scene, 'vsPatch', 'fsPlanet', pl(ext.L.main, ext.L.draw, ext.L.kachelR), hdr, { mesh: 'patch', depth: 'write', ms: true }),   // Gruppe 2 = Höhen-Zwischenspeicher (netz/kachelcache.js)
       cloud: () => rend(M.scene, 'vsPlanet', 'fsCloud', scene, hdr, { mesh: true, depth: 'always', blend: premul, ms: true }),
       boden: () => comp(M.scene, null, 'csBoden', pl(ext.L.main, ext.L.draw, ext.L.boden)),   // Gruppe 1 = D (Relief-Höhe), Gruppe 2 = Ergebnis
       gras: () => rend(M.scene, 'vsGras', 'fsGras', pl(ext.L.main, ext.L.draw, ext.L.grasR), hdr, { mesh: 'gras', depth: 'write', ms: true, zweiseitig: true }),
       grasWahl: () => comp(M.scene, null, 'csGras', pl(ext.L.main, ext.L.draw, ext.L.grasW)),
+      kachel: () => comp(M.scene, null, 'csKachel', pl(ext.L.main, ext.L.draw, ext.L.kachelW)),   // Höhen der Gelände-Kacheln vorrechnen
       spieler: () => rend(M.scene, 'vsSpieler', 'fsSpieler', scene, hdr, { depth: 'write', ms: true }),   // Spielball (kamera/spieler.js), immer übersetzt, gezeichnet nur bei S.spieler
       comp: () => rend(M.post, 'vsFull', 'fsComp', post, hdr),
       down: () => rend(M.post, 'vsFull', 'fsDown', post, hdr),

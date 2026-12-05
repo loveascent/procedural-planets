@@ -54,7 +54,7 @@ export function createNetz(ext) {
     // Je Kachel 8 × vec4 (INST_F Zahlen): Seite/u0/v0/Größe, Zentrum relativ zur Kamera + Feinkennung, Zentrum auf der Kugel,
     // Taylor-Ableitungen Ds, Dt, Dss, Dst, Dtt (genau.js, kachelTaylor). Kachelzahl höher, weil die Bodennähe tiefere Stufen braucht.
     const MAXI = 16384;
-    const inst = ext.device.createBuffer({ size: MAXI * INST_F * 4, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST });
+    const inst = ext.device.createBuffer({ size: MAXI * INST_F * 4, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST });   // STORAGE: csKachel liest die Instanzen (kachelcache.js)
     return { vb, ib, count: idx.length, G, inst, MAXI, data: new Float32Array(MAXI * INST_F), n: 0 };
   }
   // Quadtree je Würfelseite: teilen, solange die Kachel nah ist; hinter dem Horizont weglassen.
@@ -65,7 +65,7 @@ export function createNetz(ext) {
   const SPLIT = coarse ? 3.5 : 6;
   const FEIN = 9;
   function buildPatches(M, o) {
-    const { eo, maxDepth, ebenen, M64, auge, huelle } = o;
+    const { eo, maxDepth, ebenen, M64, auge, huelle, cache } = o;
     const el = Math.hypot(eo[0], eo[1], eo[2]);
     const horizon = 1 / el;
     M.n = 0;
@@ -94,10 +94,12 @@ export function createNetz(ext) {
         D[b + 4] = w[0] - auge[0]; D[b + 5] = w[1] - auge[1]; D[b + 6] = w[2] - auge[2]; D[b + 7] = 1;
         D.set([...T.c, 0, ...T.Ds, 0, ...T.Dt, 0, ...T.Dss, 0, ...T.Dst, 0, ...T.Dtt, 0], b + 8);
       } else D.fill(0, b + 4, b + INST_F);
+      D[b + 11] = cache ? cache.zuweisen(f, u0, v0, sz, c, arc, eo, M.n) : 0;   // pc.w: Platz im Höhen-Zwischenspeicher (kachelcache.js), 0 = nicht gespeichert
       M.n++;
     };
     for (const f of nahZuerst([0, 1, 2, 3, 4, 5], (s) => faceDirJS(s, 0.5, 0.5), eo)) visit(f, 0, 0, 1, 0);
     ext.device.queue.writeBuffer(M.inst, 0, D, 0, M.n * INST_F);
+    if (cache) cache.abschliessen(eo);
   }
   return { cubeSphere, patchGrid, SPLIT, FEIN, buildPatches };
 }
