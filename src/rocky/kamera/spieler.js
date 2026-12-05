@@ -39,7 +39,7 @@ export function spielerSchritt(S, dt, BODEN, zeit) {
   SP.imWasser = wasser;
   // Bewegung relativ zum Kurs: vorn = fw, links = p × fw
   const links = cross(SP.p, SP.fw);
-  const z = (T.KeyW ? 1 : 0) - (T.KeyS ? 1 : 0), x = (T.KeyA ? 1 : 0) - (T.KeyD ? 1 : 0);
+  const z = ((T.KeyW || T.ArrowUp) ? 1 : 0) - ((T.KeyS || T.ArrowDown) ? 1 : 0), x = ((T.KeyA || T.ArrowLeft) ? 1 : 0) - ((T.KeyD || T.ArrowRight) ? 1 : 0);
   let ds = 0;
   if (z || x) {
     const m = norm([SP.fw[0] * z + links[0] * x, SP.fw[1] * z + links[1] * x, SP.fw[2] * z + links[2] * x]);
@@ -86,9 +86,9 @@ export function tastenAnschliessen(S, nachUmschalten) {
   const eingabe = (e) => /^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName || '');
   window.addEventListener('keydown', (e) => {
     if (eingabe(e) || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.code === 'KeyB' && !e.repeat && S.boden) { S.spieler = !S.spieler; nachUmschalten(); return; }
+    if (e.code === 'KeyB' && !e.repeat && S.boden) { S.spieler = !S.spieler; S.spielerAus = !S.spieler; nachUmschalten(); return; }   // spielerAus: nach B aus nicht sofort wieder automatisch an
     if (!S.spieler) return;
-    if (/^(KeyW|KeyA|KeyS|KeyD|Space|ShiftLeft|ShiftRight)$/.test(e.code)) { SP.tasten[e.code] = true; e.preventDefault(); }
+    if (/^(KeyW|KeyA|KeyS|KeyD|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Space|ShiftLeft|ShiftRight)$/.test(e.code)) { SP.tasten[e.code] = true; e.preventDefault(); }
   });
   window.addEventListener('keyup', (e) => { if (e.code in SP.tasten) { SP.tasten[e.code] = false; if (S.spieler) e.preventDefault(); } });
   window.addEventListener('blur', () => { SP.tasten = {}; });
