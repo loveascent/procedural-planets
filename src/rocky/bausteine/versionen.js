@@ -62,9 +62,10 @@ export const bausteineV = () => [
   // v2: Berge und ferne Wellen sind gegenüber dem Erdradius ~10× überhöht (gemessen 06.12.: höchster Punkt Seed 92796202 85,7 km ↔ Everest 8,85 km = 9,7×;
   // feinste ferne Welle R/6765 = 940 m ↔ Windwellen ~100 m). Radius /10 macht Mensch, Gras und Ball so groß, wie Berge und Wellen es dem Auge sagen.
   { id: 'massstab', sec: 'boden', name: t('Maßstab am Boden', 'Ground scale'), ver: 'verMassstab', regler: ['radiusKm'],
-    werte: { v1: { radiusKm: 6371 }, v2: { radiusKm: 637 } }, versionen: [
+    werte: { v1: { radiusKm: 6371 }, v2: { radiusKm: 637 }, v3: { radiusKm: 64 } }, versionen: [
     ['v1', 'v1', '27.11.', 'b36e064', false, t('Erdradius 6371 km: Mensch und Gras gegenüber Bergen und Wellen 10× zu klein', 'Earth radius 6371 km: people and grass 10× too small next to mountains and waves')],
-    ['v2', 'v2', '06.12.', 'neu', false, t('Radius 637 km: Mensch, Gras, Ball passen zu Bergen und Wellen (Augenmaß, bestellt)', 'radius 637 km: people, grass, ball match mountains and waves (ordered)')]] },
+    ['v2', 'v2', '06.12.', 'neu', false, t('Radius 637 km: Mensch, Gras, Ball passen zu Bergen und Wellen (Augenmaß)', 'radius 637 km: people, grass, ball match mountains and waves')],
+    ['v3', 'v3', '06.12.', 'neu', false, t('Radius 64 km (Faktor 100): Strand mit fernen Wellen sieht aus wie auf Augenhöhe, wenn die Kamera auf Augenhöhe ist (Auftraggeber gegen Google Maps)', 'radius 64 km (factor 100): beach looks like eye level when the camera is at eye level')]] },
   { id: 'nahOkt', sec: 'boden', an: 'nahOkt', versionen: [['v1', 'v1', '27.11.', 'b36e064', false, '']] },
   { id: 'cache', sec: 'boden', an: 'hoeheCache', versionen: [['v1', 'v1', '05.12.', 'cfa16a7', false, '']],
     verlauf: t('05.12. Standard an, 06.12. Standard aus (nicht bestellt)', '05.12. default on, 06.12. default off') },
@@ -87,7 +88,7 @@ export const bausteineV = () => [
 ];
 
 // Standardwerte der neuen Schalter und Versionswahlen (zustand.js). Live-Stand vom 06.12.2026.
-export const BAUSTEINE_V_STANDARD = { verBremse: 'v0612', verZiehen: 'v2611', verGras: 'v5', verAtmo: 'v3', verWellen: 'v1', verMassstab: 'v2', blickReset: true, kippen: true, stillstand: true, stau: true };
+export const BAUSTEINE_V_STANDARD = { verBremse: 'v0612', verZiehen: 'v2611', verGras: 'v5', verAtmo: 'v3', verWellen: 'v1', verMassstab: 'v3', blickReset: true, kippen: true, stillstand: true, stau: true };
 // Häkchen der Wert-Module (Erosion, Terrassen …): an, wenn einer ihrer Werte > 0 ist (zustand.js, nach den Mond-Werten).
 // Wellen-Version folgt dem alten Schalter S.meerWellen (Adresse/Prüfskripte setzen ihn direkt).
 export function wertSchalter(S) {

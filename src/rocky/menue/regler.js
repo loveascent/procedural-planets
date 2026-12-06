@@ -178,7 +178,7 @@ export function controls(S = null) {
         help: t('Maßstab der Amplituden (1 = Wellenhöhe/Länge ≈ 0,03, Wellenlängen 3–36 m). Bis 2 bleibt die Summe Q·w·A unter 1 (keine Schleifen an den Kämmen).', 'Scale of the amplitudes (1 = wave height/length ≈ 0.03, wavelengths 3–36 m). Up to 2 the sum Q·w·A stays below 1 (no loops at the crests).') },
       { k: 'bodenTiefe', type: 'range', label: t('Bodennähe: tiefste Kachelstufe', 'Ground level: deepest tile level'), min: 8, max: 22, step: 1,
         help: t('Wie oft eine Würfelseite höchstens geviertelt wird. 20 ≈ 0,3 m Punktabstand bei Erdgröße. Mehr = feiner am Boden, mehr Kacheln.', 'How many times a cube face is quartered at most. 20 ≈ 0.3 m vertex spacing at Earth size. More = finer near the ground, more tiles.') },
-      { k: 'radiusKm', type: 'range', label: t('Bodennähe: Planetenradius (km)', 'Ground level: planet radius (km)'), min: 500, max: 20000, step: 1,
+      { k: 'radiusKm', type: 'range', label: t('Bodennähe: Planetenradius (km)', 'Ground level: planet radius (km)'), min: 10, max: 20000, step: 1,
         help: t('Nur für den Maßstab am Boden: Augenhöhe und Gras werden in Metern angegeben. Erde: 6371 km.', 'Only for the scale at ground level: eye height and grass are given in metres. Earth: 6371 km.') },
       { k: 'augeM', type: 'range', label: t('Bodennähe: Augenhöhe (m)', 'Ground level: eye height (m)'), min: 0.3, max: 100, step: 0.1,
         help: t('Wie tief die Kamera über dem Gelände höchstens kommt.', 'How close the camera may get to the terrain.') },
