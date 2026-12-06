@@ -188,7 +188,7 @@ export function createZeichnen(ext) {
       vpRel = mul64(vp, verschiebung(eye));
     } else {
       const up = norm(eye);
-      const kipp = S.boden ? 1 - Math.min(1, Math.max(0, alt / S.kippAb)) : 0;
+      const kipp = S.boden && S.kippen ? 1 - Math.min(1, Math.max(0, alt / S.kippAb)) : 0;
       const th = Math.min(Math.PI / 2 + 0.6, Math.max(0, kipp * (Math.PI / 2 - 0.12) + (S.boden ? cam.blickPitch : 0)));
       const hd = waagerecht(S.boden ? cam.blickYaw : 0);
       let dir = [0, 1, 2].map((i) => -up[i] * Math.cos(th) + hd[i] * Math.sin(th));

@@ -42,7 +42,7 @@ export function createSchleife(ext) {
   }
   const stau = rueckstau();
   function step(now) {
-    if (stau.voll() || zuFrueh(S.fxCap, now, ext.last)) { requestAnimationFrame(step); return; }   // Rückstau-Bremse und Bildraten-Deckel
+    if ((S.stau && stau.voll()) || zuFrueh(S.fxCap, now, ext.last)) { requestAnimationFrame(step); return; }   // Rückstau-Bremse und Bildraten-Deckel
     const dt = Math.min(0.1, (now - ext.last) / 1000);
     ext.last = now;
     adaptScale(dt, now);
@@ -51,8 +51,8 @@ export function createSchleife(ext) {
       cam.yaw += cam.vYaw; cam.pitch = clamp(cam.pitch + cam.vPitch, -1.45, 1.45);
       cam.vYaw *= 0.92; cam.vPitch *= 0.92;
     }
-    if (cam.dist - 1 - (S.boden && BODEN.gueltig ? BODEN.h : 0) > 0.05) { cam.blickYaw = 0; cam.blickPitch = 0; }   // Umsehen (Blickwinkel) gilt nur nahe am Boden; sonst dreht Ziehen schief und die Ansicht kippt
-    if (S.rotate) ext.spin += S.spin * Math.PI / 180 * dt * Math.pow(clamp((cam.dist - 1 - (S.boden && BODEN.gueltig ? BODEN.h : 0)) / 1.2, 0, 1), S.spinZoom);
+    if (S.blickReset && cam.dist - 1 - (S.boden && BODEN.gueltig ? BODEN.h : 0) > 0.05) { cam.blickYaw = 0; cam.blickPitch = 0; }   // Umsehen (Blickwinkel) gilt nur nahe am Boden; sonst dreht Ziehen schief und die Ansicht kippt
+    if (S.rotate) ext.spin += S.spin * Math.PI / 180 * dt * Math.pow(clamp((cam.dist - 1 - (S.verBremse !== 'v08' && S.boden && BODEN.gueltig ? BODEN.h : 0)) / 1.2, 0, 1), S.spinZoom);   // Bremse v1 (v0.8.0): Abstand zur Kugel, v2 (06.12.): zum Gelände
     ext.simTime += dt;
     spielerSchritt(S, dt, BODEN, ext.simTime);   // Spielball (nur mit S.spieler)
     const enc = ext.device.createCommandEncoder();
@@ -73,7 +73,7 @@ export function createSchleife(ext) {
     const sig = [JSON.stringify(S), cam.yaw, cam.pitch, cam.dist, cam.tDist, Math.floor(ext.spin / 8.7e-4), bewegtSich ? Math.floor(ext.simTime * 30) : 0,
       ext.seaH, RS.nebReady, RS.cloudReady, ext.regenBusy, canvas.width, canvas.height].join('|');
     const gleich = sig === ext.letzteSig && ext.P.planet === ext.letztePipe && !ext.jobs.length && Math.abs(cam.dist - cam.tDist) < 1e-4;
-    if (!OFFSCREEN && !gleich) { render(enc); ext.letzteSig = sig; ext.letztePipe = ext.P.planet; }          // im Testmodus nur für Fotos zeichnen
+    if (!OFFSCREEN && (!gleich || !S.stillstand)) { render(enc); ext.letzteSig = sig; ext.letztePipe = ext.P.planet; }          // im Testmodus nur für Fotos zeichnen
     ext.device.queue.submit([enc.finish()]);
     stau.abgegeben(ext.device.queue);
     ext.fpsAcc += dt; ext.fpsN++;
