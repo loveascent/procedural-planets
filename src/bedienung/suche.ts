@@ -16,7 +16,7 @@ export function sortRows(app: Panel) {
   }
 }
 
-/** Suchfeld: zeigt nur Regler, deren Name das Getippte enthält („ball“ findet „Spielball“). Vorher (bis 06.12.): nur Namensanfang. */
+/** Suchfeld: v1 (v0.8.0) zeigt nur Regler, deren Name mit dem Getippten beginnt; v2 (06.12., app.sucheEnthaelt) auch Treffer mitten im Namen („ball“ → „Spielball“). */
 export function addSearch(app: Panel) {
   const box = document.createElement('input');
   box.type = 'search';
@@ -31,7 +31,7 @@ export function addSearch(app: Panel) {
       if (!opened.has(d)) opened.set(d, d.open);
       let any = false;
       for (const row of d.querySelectorAll<HTMLElement>(':scope > .row')) {
-        const hit = !q || (!!row.querySelector('label') && app.labelOf(row).includes(q));
+        const hit = !q || (!!row.querySelector('label') && (app.sucheEnthaelt?.() ? app.labelOf(row).includes(q) : app.labelOf(row).startsWith(q)));
         row.classList.toggle('search-hide', !hit);
         any ||= hit;
       }

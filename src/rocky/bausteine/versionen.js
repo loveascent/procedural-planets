@@ -70,7 +70,8 @@ export const bausteineV = () => [
   { id: 'cache', sec: 'boden', an: 'hoeheCache', versionen: [['v1', 'v1', '05.12.', 'cfa16a7', false, '']],
     verlauf: t('05.12. Standard an, 06.12. Standard aus (nicht bestellt)', '05.12. default on, 06.12. default off') },
   { id: 'spieler', sec: 'boden', an: 'spieler', name: t('Spielball & Gehen (WASD, Leertaste, Taste B)', 'Player ball & walking (WASD, space, key B)'),
-    versionen: [['v1', 'v1', '26.11. 22:09', 'c707672', false, t('Ball auf dem Gelände, WASD gehen, Sprung, Schwimmen, 3. Person', 'ball on the terrain, WASD walk, jump, swim, third person')]],
+    ver: 'verSpieler', versionen: [['v1', 'v1', '26.11. 22:09', 'c707672', false, t('Ball auf dem Gelände, WASD gehen, Sprung, Schwimmen, 3. Person; nur mit Häkchen oder Taste B', 'ball on the terrain, WASD walk, jump, swim, third person; only via checkbox or key B')],
+      ['v2', 'v2', '05.12.', 'cfa16a7', false, t('Ball startet von selbst unter 300 m über dem Gelände (am 06.12. ohne Auftrag entfernt, zurück)', 'ball starts by itself below 300 m (removed 06.12. unasked, restored)')]],
     verlauf: t('26.11. (f42bc1c) schwimmt auf Wellen v2; 05.12. Pfeiltasten + Auto-Start (cfa16a7), 06.12. Auto-Start entfernt (nicht bestellt)', '26.11. floats on waves v2; 05.12. arrows + auto start, 06.12. auto start removed') },
   // werte: Standardwerte der Regler zur jeweiligen Version (aus zustand.js des Commits), beim Umschalten gesetzt (reaktion.js); sonst = alle übrigen Versionen
   { id: 'gras', sec: 'boden', name: t('Gras', 'Grass'), an: 'gras', ver: 'verGras', regler: ['grasAb', 'grasSicht', 'grasLicht', 'grasGlanz', 'grasAbstand'],
@@ -80,6 +81,13 @@ export const bausteineV = () => [
     ['v3', 'v3', '26.11. 21:27', '9074cbd', false, t('lebendiger, dunkler Boden unter Gras, Licht/Glanz', 'livelier, dark ground under grass, light/sheen')],
     ['v4', 'v4', '26.11. 22:09', 'c707672', false, t('weicht dem Spielball aus', 'yields to the player ball')],
     ['v5', 'v5', '27.11. 12:48', 'fde78c1 / 1897562', false, t('„4–6x schneller“: Rechen-Vorlauf je Büschel, 3 Detailstufen (heute)', '"4-6x faster": precompute per tuft, 3 LODs (today)')]] },
+  // Gemeinsamer Code als Baustein (Auftrag 06.12.: Menü, Suche … bekommen Versionen). Standard v2 = Vorschau-Stand, v1 = live bis 06.12.
+  { id: 'menue', sec: 'modules', name: t('Menü-Anordnung', 'Menu layout'), ver: 'verMenue', versionen: [
+    ['v1', 'v1', '06.12.', 'acc28ce (live)', false, t('Versionstext und Versionswahl im Abschnitt des Moduls, alle Regler immer sichtbar', 'version text and choice in the module section, all controls always visible')],
+    ['v2', 'v2', '06.12.', 'a912359', false, t('je Modul eine Gruppe: Häkchen, Version, Regler nur wenn an; Abschnitt „Bodennähe & Gras“ offen', 'one group per module: checkbox, version, controls only when on')]] },
+  { id: 'suche', sec: 'modules', name: t('Regler-Suche', 'Control search'), ver: 'verSuche', versionen: [
+    ['v1', 'v1', '29.09.', 'cc5c959', true, t('findet nur Namen, die mit dem Getippten beginnen', 'finds only names starting with the typed text')],
+    ['v2', 'v2', '06.12.', 'f84242c', false, t('findet das Getippte irgendwo im Namen („ball“ → Spielball)', 'finds the text anywhere in the name')]] },
   { id: 'frustum', sec: 'grafik', an: 'frustum', versionen: [['v1', 'v1', '27.11.', 'b36e064', false, '']] },
   { id: 'stillstand', sec: 'grafik', an: 'stillstand',
     versionen: [['v1', 'v1', '24.10.', '4d772b4', false, t('Kein Neuzeichnen, wenn sich das Bild nicht ändert (aus = wie v0.8: jedes Bild zeichnen)', 'no redraw when the image does not change (off = as v0.8)')]] },
@@ -88,7 +96,7 @@ export const bausteineV = () => [
 ];
 
 // Standardwerte der neuen Schalter und Versionswahlen (zustand.js). Live-Stand vom 06.12.2026.
-export const BAUSTEINE_V_STANDARD = { verBremse: 'v0612', verZiehen: 'v2611', verGras: 'v5', verAtmo: 'v3', verWellen: 'v1', verMassstab: 'v3', blickReset: true, kippen: true, stillstand: true, stau: true };
+export const BAUSTEINE_V_STANDARD = { verBremse: 'v0612', verZiehen: 'v2611', verGras: 'v5', verAtmo: 'v3', verWellen: 'v1', verMassstab: 'v3', verSpieler: 'v2', verMenue: 'v2', verSuche: 'v2', blickReset: true, kippen: true, stillstand: true, stau: true };
 // Häkchen der Wert-Module (Erosion, Terrassen …): an, wenn einer ihrer Werte > 0 ist (zustand.js, nach den Mond-Werten).
 // Wellen-Version folgt dem alten Schalter S.meerWellen (Adresse/Prüfskripte setzen ihn direkt).
 export function wertSchalter(S) {
@@ -106,7 +114,33 @@ export const GRUPPEN_SORT = new Map();
 
 // Menü umbauen: jedes Modul ist eine Gruppe in seinem Abschnitt – Häkchen (Name, Version, Datum, Commit, Stand), Versionswahl, darunter seine Regler,
 // die nur erscheinen, wenn das Modul an ist. S fehlt = alle Regler zeigen (itemByKey).
+// Menü v1 (live bis 06.12., origin/main): wortgleich übernommen. Abweichungen: vText dort = vLang hier; Module ohne Versionsliste (Flüsse, Gelände-Netz, seit 06.12.) übersprungen statt Absturz.
+function menueV1(secs) {
+  for (const b of bausteineV()) {
+    const sec = secs.find((s) => s.id === b.sec);
+    if (!sec) continue;
+    const info = (v) => [v[5], b.verlauf].filter(Boolean).join(' – ');
+    if (b.an) {
+      let it = sec.items.find((i) => i.k === b.an) ?? secs.flatMap((s) => s.items).find((i) => i.k === b.an);
+      if (!it) { it = { k: b.an, type: 'check', label: b.versionen[0]?.[5] || b.id }; sec.items.push(it); }
+      if (!b.ver && b.versionen.length) {
+        const v = b.versionen[b.versionen.length - 1];
+        it.label = `${it.label} · ${vLang(v)}`;
+        const h = info(v);
+        if (h) it.help = it.help ? `${it.help} (${h})` : h;
+      }
+    }
+    if (b.ver && b.versionen.length) {
+      sec.items.push({ k: b.ver, type: 'select', label: `${b.name ?? b.id}: ${t('Version', 'version')}`,
+        opts: b.versionen.map((v) => [v[0], `${vLang(v)} – ${v[5]}`]),
+        help: t('Jede Version ist der Code von damals, unverändert. Umschalten zum Vergleichen.', 'Each version is the code of its time, unchanged. Switch to compare.') });
+    }
+  }
+  return secs;
+}
+
 export function versionenEinhaengen(secs, S = null) {
+  if (S && S.verMenue === 'v1') { GRUPPEN_SORT.clear(); return menueV1(secs); }
   const alle = secs.flatMap((s) => s.items);
   const finde = (k) => alle.find((i) => i.k === k);
   const bs = bausteineV();

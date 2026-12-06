@@ -54,6 +54,11 @@ export function createSchleife(ext) {
     if (S.blickReset && cam.dist - 1 - (S.boden && BODEN.gueltig ? BODEN.h : 0) > 0.05) { cam.blickYaw = 0; cam.blickPitch = 0; }   // Umsehen (Blickwinkel) gilt nur nahe am Boden; sonst dreht Ziehen schief und die Ansicht kippt
     if (S.rotate) ext.spin += S.spin * Math.PI / 180 * dt * Math.pow(clamp((cam.dist - 1 - (S.verBremse !== 'v08' && S.boden && BODEN.gueltig ? BODEN.h : 0)) / 1.2, 0, 1), S.spinZoom);   // Bremse v1 (v0.8.0): Abstand zur Kugel, v2 (06.12.): zum Gelände
     ext.simTime += dt;
+    // Spielball v2 (05.12., cfa16a7, wortgleich): unter 300 m von selbst an; am 06.12. (cb3ba16) ohne Auftrag entfernt, hier als Version zurück
+    if (S.verSpieler === 'v2') {
+    if (S.spielerAus && BODEN.gueltig && cam.dist - (1 + BODEN.h) > 2000 / (S.radiusKm * 1000)) S.spielerAus = false;   // wieder hoch oben: beim nächsten Landen startet der Ball erneut
+    if (S.boden && BODEN.gueltig && !S.spieler && !S.spielerAus && cam.dist - (1 + BODEN.h) < 300 / (S.radiusKm * 1000)) { S.spieler = true; changed({ k: 'spieler' }); buildUI(); }   // unter 300 m über dem Gelände: Spielball von selbst an (wie nachUmschalten in main.js)
+    }
     spielerSchritt(S, dt, BODEN, ext.simTime);   // Spielball (nur mit S.spieler)
     const enc = ext.device.createCommandEncoder();
     // Erzeugung im Zeitbudget
