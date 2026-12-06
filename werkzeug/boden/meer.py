@@ -43,7 +43,7 @@ with sync_playwright() as p:
         if pg.evaluate("!!window.planets"): break
         pg.wait_for_timeout(250)
     pg.evaluate("window.planets.finish()")
-    pg.evaluate("window.planets.S.rotate = false")
+    pg.evaluate("window.planets.S.rotate = false; window.planets.S.spielerAus = true")   # sonst startet der Spielball unter 300 m von selbst
     for k, v in REGLER.items(): pg.evaluate(f"window.planets.set({json.dumps(k)}, {json.dumps(v)})")
     pg.evaluate("window.planets.finish()")
     pg.evaluate("(() => { let n = 0; const f = () => { window.planets.S.spin = 1 + (n++ % 2) * 1e-3; requestAnimationFrame(f); }; f(); })()")
