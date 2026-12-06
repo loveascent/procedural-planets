@@ -51,7 +51,7 @@ export function createSchleife(ext) {
       cam.yaw += cam.vYaw; cam.pitch = clamp(cam.pitch + cam.vPitch, -1.45, 1.45);
       cam.vYaw *= 0.92; cam.vPitch *= 0.92;
     }
-    if (S.rotate) ext.spin += S.spin * Math.PI / 180 * dt * Math.pow(clamp((cam.dist - 1) / 1.2, 0, 1), S.spinZoom);
+    if (S.rotate) ext.spin += S.spin * Math.PI / 180 * dt * Math.pow(clamp((cam.dist - 1 - (S.boden && BODEN.gueltig ? BODEN.h : 0)) / 1.2, 0, 1), S.spinZoom);
     ext.simTime += dt;
     spielerSchritt(S, dt, BODEN, ext.simTime);   // Spielball (nur mit S.spieler)
     const enc = ext.device.createCommandEncoder();
@@ -68,7 +68,7 @@ export function createSchleife(ext) {
     } else gb.hidden = true;
     // Stillstand: ändert sich nichts am Bild, wird nicht neu gezeichnet (Akku, Handy, schwache Grafik). Die Drehung zählt erst ab ~0,05°
     // (≈ 1 Pixel); Wellen und Wolken laufen nur, wenn sie an sind und etwas zeigen. Karten-Aufträge und Bausteinwechsel zeichnen immer.
-    const bewegtSich = (S.modWaves && ext.seaH > 0.01) || (S.modClouds && S.cover > 0) || BODEN.grasSichtbar || (S.spieler && S.boden);   // Gras: Wind, Spielball: Bewegung
+    const bewegtSich = (S.modWaves && ext.seaH > 0.01) || (S.modClouds && S.cover > 0) || BODEN.grasSichtbar || BODEN.meerSichtbar || (S.spieler && S.boden);   // Gras: Wind, Spielball: Bewegung
     const sig = [JSON.stringify(S), cam.yaw, cam.pitch, cam.dist, cam.tDist, Math.floor(ext.spin / 8.7e-4), bewegtSich ? Math.floor(ext.simTime * 30) : 0,
       ext.seaH, RS.nebReady, RS.cloudReady, ext.regenBusy, canvas.width, canvas.height].join('|');
     const gleich = sig === ext.letzteSig && ext.P.planet === ext.letztePipe && !ext.jobs.length && Math.abs(cam.dist - cam.tDist) < 1e-4;

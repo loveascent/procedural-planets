@@ -1,7 +1,7 @@
 // Quellen (CREDITS.md): Pope & Fry (1997) für die Absorption reinen Wassers; Beer-Lambert-Gesetz. Schelf (flaches, helles Küstenwasser) ist eigene Umsetzung.
 // Baustein Wasserkörper (Tiefenfarbe): Absorption nach Tiefe, Meeresboden scheint im Flachen durch. Einhängepunkt: hook_wasserkoerper.
 export const WASSER = /* wgsl */`
-struct WasserOut { body: vec3f, deep: vec3f }
+struct WasserOut { body: vec3f, deep: vec3f, bed: vec3f, tz: vec3f }   // bed, tz (Meeresboden, Durchlass nach Tiefe) für Wasser nah (meer_nah.js)
 fn hook_wasserkoerper(F: Face, N: f32, sea: f32, depth: f32, inland: bool, nW: vec3f, Vl: vec3f, muS: f32, mois: f32, pal: i32, Esh: vec3f, klarheit: f32) -> WasserOut {
     let T = vec4f(0.0, mois, 0.0, 0.0);
     // Schelf: in Küstennähe (geglättete Höhe nahe am Meeresspiegel) bleibt das Wasser flach und hell
@@ -20,15 +20,15 @@ fn hook_wasserkoerper(F: Face, N: f32, sea: f32, depth: f32, inland: bool, nW: v
       bed = toLin(biome(vec2f(T.y, sea + 0.01))) * 0.9;
     }
     let body = (bed * Tz + deep * (1.0 - Tz)) * Esh * max(muS, 0.0) / PI;
-    return WasserOut(body, deep);
+    return WasserOut(body, deep, bed, Tz);
 }
 `;
 
 // Wasserkörper AUS: einfache, dunkle Wasserfarbe ohne Tiefe, ohne Schelf, ohne Palette (Aussehen ändert sich beim Ausschalten).
 export const WASSER_AUS = /* wgsl */`
-struct WasserOut { body: vec3f, deep: vec3f }
+struct WasserOut { body: vec3f, deep: vec3f, bed: vec3f, tz: vec3f }
 fn hook_wasserkoerper(F: Face, N: f32, sea: f32, depth: f32, inland: bool, nW: vec3f, Vl: vec3f, muS: f32, mois: f32, pal: i32, Esh: vec3f, klarheit: f32) -> WasserOut {
   let deep = vec3f(0.004, 0.014, 0.034);
-  return WasserOut(deep * Esh * max(muS, 0.0) / PI, deep);
+  return WasserOut(deep * Esh * max(muS, 0.0) / PI, deep, deep, vec3f(0.0));
 }
 `;

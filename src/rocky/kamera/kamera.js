@@ -7,7 +7,7 @@ import { spielerMaus, spielerRad, tastenAnschliessen } from './spieler.js';
 // zeichnen.js → BODEN). Gezoomt wird der Abstand über dem Boden, nicht über der Kugel; Ziehen bewegt umso langsamer, je tiefer.
 // Rechte Maustaste oder Umschalt + Ziehen: umsehen (Blickrichtung), Ziehen allein: über den Planeten gehen bzw. drehen.
 // ext: { S, canvas }  (* = lebender Zustand, per Getter/Setter)
-export const BODEN = { h: 0, gueltig: false, grasSichtbar: false, ballH: 0, ballWasser: false, ballGueltig: false };   // Bodenhöhe unter der Kamera (Radien über der Kugel); ball*: dasselbe unter dem Spielball (spieler.js)
+export const BODEN = { h: 0, gueltig: false, grasSichtbar: false, meerSichtbar: false, ballH: 0, ballWasser: false, ballTiefe: 0, ballGueltig: false };   // Bodenhöhe unter der Kamera (Radien über der Kugel); ball*: dasselbe unter dem Spielball (spieler.js)
 export function augenHoehe(S) { return S.augeM / (S.radiusKm * 1000); }
 export function createKamera(ext) {
   const { S, canvas } = ext;

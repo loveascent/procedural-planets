@@ -10,6 +10,7 @@ import { SP, spielerStart, spielerKamera } from '../kamera/spieler.js';
 import { createGrasLauf } from './graslauf.js';
 import { createKachelCache } from '../netz/kachelcache.js';
 import { HAPPEN } from '../shader/patch.js';
+import { wellenFuellen } from '../kamera/wellen.js';
 
 // 4×4, spaltenweise: Verschiebung um k·v
 const verschiebung = (v, k = 1) => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, k * v[0], k * v[1], k * v[2], 1];
@@ -87,6 +88,8 @@ export function createZeichnen(ext) {
     const Rm = S.radiusKm * 1000;
     const sicht = S.grasSicht / Rm;
     u.set([S.style === 'orig' ? 0 : S.relief, ext.simTime, S.gras ? 1 : 0, S.grasLicht], UO.Bd);
+    wellenFuellen(u, UO, o.eHat, ext.simTime, S);   // Meer nah: Wellen-Parameter und Anker in double (kamera/wellen.js)
+    BODEN.meerSichtbar = !!(S.boden && S.meerWellen && S.meerHoehe > 0 && o.alt * Rm < 2 * 300);   // nur dann ändert sich das Bild von selbst (Wellen laufen)
     BODEN.grasSichtbar = false;
     if (!S.boden || !S.gras || o.alt * Rm > S.grasAb || S.style === 'orig') return false;
     // Gras-Feld: Gitter der Würfelseite unter der Kamera, Schritt ≈ grasAbstand Meter, ganze Zellen (Halme stehen beim Gehen still).
@@ -124,7 +127,7 @@ export function createZeichnen(ext) {
         const v = new Float32Array(bodenLese.getMappedRange().slice(0));
         bodenLese.unmap();
         if (Number.isFinite(v[0])) { BODEN.h = v[0]; BODEN.gueltig = true; }
-        if (bodenMitBall && Number.isFinite(v[2])) { BODEN.ballH = v[2]; BODEN.ballWasser = v[3] > 0.5; BODEN.ballGueltig = true; }   // Spielball: zweite Messstelle
+        if (bodenMitBall && Number.isFinite(v[2])) { BODEN.ballH = v[2]; BODEN.ballWasser = v[3] > 0; BODEN.ballTiefe = v[3]; BODEN.ballGueltig = true; }   // Spielball: zweite Messstelle
         bodenZustand = 'frei';
       }, () => { bodenZustand = 'frei'; });
     }
