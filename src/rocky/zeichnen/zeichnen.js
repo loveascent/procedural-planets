@@ -70,6 +70,26 @@ export function createZeichnen(ext) {
     u.set([0.35, 0.55, 1.0, S.modRim ? S.rimStr : 0], 172);
     ext.device.queue.writeBuffer(ext.uBuf, 0, u);
   }
+  // Gras v1–v4 (26.11., vor fde78c1): Feld wortgleich wie damals, gezeichnet ohne Rechen-Vorlauf. Rückgabe: { alt: Zahl der Halme }.
+  function grasFeldAlt(o, u, Rm, sicht, v) {
+    const [f, uu, vv] = toFaceJS(o.eHat);
+    const eps = 1e-7, p0 = faceDirJS(f, uu, vv), p1 = faceDirJS(f, uu + eps, vv);
+    const dThdu = Math.hypot(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]) / eps;
+    const du = (S.grasAbstand / Rm) / dThdu;
+    const nH = Math.min(S.grasMax, Math.max(8, Math.round(2 * S.grasSicht / S.grasAbstand)));
+    const iu = Math.floor(uu / du) - (nH >> 1), iv = Math.floor(vv / du) - (nH >> 1);
+    const T = kachelTaylor(f, iu * du, iv * du, nH * du);
+    const w = mal3(o.M64, T.c);
+    u.set([w[0] - o.eye[0], w[1] - o.eye[1], w[2] - o.eye[2], v === 'v1' ? du : S.grasAbstand], UO.Gc);
+    u.set([...T.c, nH], UO.Gp);
+    u.set([...T.Ds, 0], UO.GDs); u.set([...T.Dt, 0], UO.GDt); u.set([...T.Dss, 0], UO.GDss); u.set([...T.Dst, 0], UO.GDst); u.set([...T.Dtt, 0], UO.GDtt);
+    if (v === 'v1' || v === 'v2') u[UO.Bd + 3] = sicht;   // damals: Sichtweite statt Licht
+    if (v === 'v1') { const hoehe = 0.5 / Rm; u.set([0, 0, hoehe, hoehe * 0.1 / 1.5], UO.Gi); }   // grasHoehe 0,5 m (Standard damals)
+    else u.set([0, 0, 1 / Rm, v === 'v2' ? 0 : S.grasGlanz], UO.Gi);
+    new Int32Array(u.buffer, (UO.Gi) * 4, 2).set([iu, iv]);
+    BODEN.grasSichtbar = true;
+    return { alt: nH * nH };
+  }
   // Bodennähe: vpRel, Nah-Oktaven-Anker, Gras-Feld in den Uniform-Puffer (Lage UO, udecl.js). Rückgabe: true, wenn das Gras-Feld steht.
   function fillBoden(o) {
     const u = ext.uData;
@@ -92,6 +112,7 @@ export function createZeichnen(ext) {
     BODEN.meerSichtbar = !!(S.boden && S.meerWellen && S.meerHoehe > 0 && o.alt * Rm < 2 * 300);   // nur dann ändert sich das Bild von selbst (Wellen laufen)
     BODEN.grasSichtbar = false;
     if (!S.boden || !S.gras || o.alt * Rm > S.grasAb || S.style === 'orig') return false;
+    if (ext.P.gras?.grasAlt) return grasFeldAlt(o, u, Rm, sicht, ext.P.gras.grasAlt);   // alte Fassung (Versionswahl)
     // Gras-Feld: Gitter der Würfelseite unter der Kamera, Schritt ≈ grasAbstand Meter, ganze Zellen (Halme stehen beim Gehen still).
     // Der Schritt wird in Stufen von 2^(1/8) gerundet: stufenlos nachgeführt verschob er beim Gehen alle Zellen (Zellnummer ~ 10⁷).
     const [f, uu, vv] = toFaceJS(o.eHat);
@@ -269,7 +290,8 @@ export function createZeichnen(ext) {
       RS.hoeheCache = { n: kachelCache.n, ...kachelCache.stat, belegt: kachelCache.belegt, aktiv: kachelCache.aktiv };
       RS.kacheln = ext.meshPlanet.n; RS.kachelnWeg = ext.meshPlanet.culled;
     }
-    const mitGras = gras && ext.P.gras && ext.P.grasWahl;
+    const grasAlt = gras && gras.alt && ext.P.gras ? gras.alt : 0;   // Gras v1–v4
+    const mitGras = gras === true && ext.P.gras && ext.P.grasWahl;
     if (mitGras) grasLauf.waehlen(enc, ext.P.grasWahl, g0, RS.bgDrawPlanet);
 
     // Gras, Planet, Hintergrund, Wolken: vorn zuerst, damit verdeckte Pixel gar nicht erst gerechnet werden (früher Tiefentest);
@@ -281,6 +303,7 @@ export function createZeichnen(ext) {
     sp.setBindGroup(0, g0);
     sp.setBindGroup(1, RS.bgDrawPlanet);
     if (mitGras) grasLauf.zeichnen(sp, ext.P.gras);
+    if (grasAlt) { sp.setPipeline(ext.P.gras); sp.draw(ext.P.gras.grasAlt === 'v1' ? 48 : 15, grasAlt); }   // v1: 48 Ecken (Liste), v2–v4: Streifen mit 15 Ecken je Halm
     sp.setPipeline(ext.P.planet);
     sp.setBindGroup(2, kachelCache.lesegruppe());
     sp.setVertexBuffer(0, ext.meshPlanet.vb);

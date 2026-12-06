@@ -5,7 +5,7 @@ import { versionenEinhaengen } from '../bausteine/versionen.js';
 // Menü-Beschreibung des Gesteinsplaneten: reine Daten (Abschnitte, Regler, Texte, Formeln), kein Zustand.
 export const pct = (v) => `${Math.round(v * 100)} %`;
 
-export function controls() {
+export function controls(S = null) {
   return versionenEinhaengen([
     { id: 'planet', title: t('Planet', 'Planet'), open: true, items: [
       { k: 'palette', mode: 'plus', type: 'select', label: t('Farben', 'Colours'), opts: [['earth', t('Erdähnlich', 'Earth-like')], ['cd', t('Original-Biombild', 'Original biome image')]],
@@ -199,7 +199,7 @@ export function controls() {
       { k: 'view', type: 'select', label: t('Anzeige', 'Display'), opts: [[0, t('Farbe', 'Colour')], [1, t('Höhe', 'Height')], [2, t('Feuchte', 'Moisture')], [3, t('Normalen', 'Normals')], [4, t('Rauigkeit', 'Roughness')], [5, t('Albedo', 'Albedo')], [6, t('Flüsse & Seen (Eintiefung, Wasser, Bett)', 'Rivers & lakes (carving, water, bed)')]],
         help: t('Die einzelnen Karten wie im Debug-Ordner des Originals. Darunter das Biom-Bild dieses Planeten (x = Feuchte, y = Höhe).', 'The individual maps as in the original\'s Debug folder. Below it, this planet\'s biome image (x = moisture, y = height).') },
     ] },
-  ]);
+  ], S);
 }
 
 export function hintOf(it) { return (it.help || it.label) + (it.fx ? `<code class="fx">${it.fx}</code>` : ''); }

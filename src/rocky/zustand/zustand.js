@@ -1,7 +1,7 @@
 // Zustand und Voreinstellungen des Gesteinsplaneten: alle Regler-Werte (S), ihre Standardwerte (DEF), Auflösungen aus der Adresse.
 // Liest Adresse (?seed=, ?style= …, #Seed) und Bewegungs-Einstellung; keine GPU, keine Menü-Kenntnis.
 import { KETTE_STANDARD } from '../../grafik/menue';
-import { BAUSTEINE_V_STANDARD } from '../bausteine/versionen.js';
+import { BAUSTEINE_V_STANDARD, wertSchalter } from '../bausteine/versionen.js';
 
 export function createZustand(Q, coarse) {
   const randomSeed = () => String(Math.floor(10000000 + Math.random() * 89999999));
@@ -42,6 +42,7 @@ export function createZustand(Q, coarse) {
   if (S.moon) Object.assign(S, { sea: 0, modClouds: false, modAtmo: false, modWaves: false, modWaterBody: false, modIce: false, modRim: false, rivers: 0, erosion: 0, foam: 0,
     volcanoOn: true, volcanoType: 2, craterFill: 0, volcanoes: 0.5, cover: 0, spin: 0.15, sunEl: 10,
     modBloom: false, modFlare: false, modCavity: false });   // schlank: Überstrahlung, Blendenflecke, Hohlraum-Dunkelung sind am Mond kaum zu sehen und kosten Leistung
+  wertSchalter(S);   // Häkchen für Erosion, Terrassen, Feindetail, Relief, Brandung, Milchstraße: an, wenn ihr Wert > 0
   // Wer reduzierte Bewegung eingestellt hat, bekommt einen stehenden Planeten (Drehen lässt sich einschalten)
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) S.rotate = false;
   const DEF = { ...S };

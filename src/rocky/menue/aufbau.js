@@ -20,7 +20,7 @@ export function createMenu(ext) {
     root.innerHTML = '';
     DEF.sea = PP.water;
     panel = new Panel(root, S, (k) => { if (k === 'style') { setStyle(S.style, true); return; } changed(itemByKey(k)); if (k.startsWith('fx')) ketteSichtbar(panel, S); }, DEF);
-    const secs = controls();
+    const secs = controls(S);   // S: Regler ausgeschalteter Module verbergen (bausteine/versionen.js)
     const inactive = [];
     // Kopf: Stil und Seed
     panel.section(t('Stil & Seed', 'Style & seed'), undefined, true);
