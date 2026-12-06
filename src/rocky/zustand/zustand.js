@@ -25,7 +25,7 @@ export function createZustand(Q, coarse) {
     nebula: 1.0, stars: 1.0, flare: 0.5,
     mwWidth: 1.0, mwCore: 1.0, mwDust: 1.0, mwHii: 1.0,
     rotate: true, spin: 1.2, spinZoom: 1.0, volcanoes: 0.15, volcanoOn: true, volcanoType: 0, rivers: 3, riverAmount: 1, mesh: 0, craterFill: 1,
-    profile: 'full', modWaves: false, modClouds: true, modShadows: true, modAtmo: true, modRim: false, rimStr: 0.35, modBloom: true, modFlare: true, modWaterBody: true, modIce: true, modCavity: true, modSun: true, modMountains: true, tilt: 23, fov: 36,
+    profile: 'full', modWaves: true, modClouds: true, modShadows: true, modAtmo: true, modRim: false, rimStr: 0.35, modBloom: true, modFlare: true, modWaterBody: true, modIce: true, modCavity: true, modSun: true, modMountains: true, tilt: 23, fov: 36,
     view: 0, quality: -1, msaa: MSAA_Q,
     ...KETTE_STANDARD,   // Grafik-Optionen (Bildkette, Deckel): alle aus
     // Bodennähe (Zoom bis auf Augenhöhe, Ideen aus SimonDev „3D World Generation“ #9/#10): umgekehrte Tiefe, Orte relativ zur Kamera,
