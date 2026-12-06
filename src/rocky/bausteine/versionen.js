@@ -32,7 +32,9 @@ export const bausteineV = () => [
   { id: 'bloom', sec: 'env', an: 'modBloom', regler: ['bloom'], versionen: [V08()] },
   { id: 'flare', sec: 'env', an: 'modFlare', regler: ['flare'], versionen: [V08()] },
   { id: 'himmel', sec: 'env', an: 'modHimmel', wert: ['nebula', 'stars'], regler: ['nebula', 'mwWidth', 'mwCore', 'mwDust', 'mwHii', 'stars'], name: t('Milchstraße & Sterne', 'Milky Way & stars'), versionen: [V08()] },
-  { id: 'wasser', sec: 'sea', an: 'modWaterBody', versionen: [V08()] },
+  { id: 'wasser', sec: 'sea', an: 'modWaterBody', regler: ['clarity'], versionen: [V08()] },   // Klarheit = Sichttiefe der Wasserfarbe
+  { id: 'glanz', sec: 'material', an: 'modGlanz', wert: ['gloss'], regler: ['gloss'], name: t('Glanz (Land)', 'Gloss (land)'), versionen: [V08()] },
+  { id: 'himmelslicht', sec: 'light', an: 'modHimmelslicht', wert: ['ambientP'], regler: ['ambientP'], name: t('Himmelslicht', 'Skylight'), versionen: [V08()] },
   { id: 'eis', sec: 'sea', an: 'modIce', versionen: [V08()] },
   { id: 'kavitaet', sec: 'terrain', an: 'modCavity', versionen: [V08()] },
   { id: 'gebirge', sec: 'terrain', an: 'modMountains', versionen: [V08()] },

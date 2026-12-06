@@ -41,7 +41,7 @@ export function createMenu(ext) {
       for (const it of sec.items) if (it.mode && it.mode !== S.style) inactive.push(it);
       if (!act.length) continue;
       panel.section(sec.title, undefined, sec.id in openState ? openState[sec.id] : !!sec.open);
-      root.lastElementChild.dataset.id = sec.id;
+      panel.current.dataset.id = sec.id;   // current = <details> (lastElementChild wäre der .controls-Kasten: Abschnitte klappten bei jedem Neuaufbau zu)
       for (const it of act) addItem(panel, it);
       if (sec.id === 'debug') panel.custom(lutCanvas);
       if (sec.id === 'grafik' && !ext.kopflos) {   // neue Verfahren der Bildkette in denselben Abschnitt (eingebettet bestimmt die Welt die Bildkette)
@@ -53,8 +53,8 @@ export function createMenu(ext) {
     if (inactive.length) {
       panel.section(S.style === 'orig' ? t('Nur in „+20 % besser“', 'Only in “+20 % better”') : t('Nur in „Original 1:1“', 'Only in “Original 1:1”'),
         t('Diese Regler wirken im gewählten Stil nicht.', 'These controls have no effect in the chosen style.'), !!openState.inactive);
-      root.lastElementChild.dataset.id = 'inactive';
-      root.lastElementChild.classList.add('inactive');
+      panel.current.dataset.id = 'inactive';
+      panel.current.classList.add('inactive');
       for (const it of inactive) { addItem(panel, it); panel.disable(it.k, true); }
     }
     if (!ext.kopflos) {   // Kopf, Titel und Fußzeile gehören der Seite des Gesteinsplaneten, nicht der eingebetteten Instanz
