@@ -1,11 +1,12 @@
 import { t } from '../../i18n';
 import { Panel } from '../../ui';
+import { versionenEinhaengen } from '../bausteine/versionen.js';
 
 // Menü-Beschreibung des Gesteinsplaneten: reine Daten (Abschnitte, Regler, Texte, Formeln), kein Zustand.
 export const pct = (v) => `${Math.round(v * 100)} %`;
 
 export function controls() {
-  return [
+  return versionenEinhaengen([
     { id: 'planet', title: t('Planet', 'Planet'), open: true, items: [
       { k: 'palette', mode: 'plus', type: 'select', label: t('Farben', 'Colours'), opts: [['earth', t('Erdähnlich', 'Earth-like')], ['cd', t('Original-Biombild', 'Original biome image')]],
         help: t('Biom-Bild: dieselben Zufallsfarben wie im Original, aber physikalisch beleuchtet. Erdähnlich: Klimazonen aus Breite, Höhe und Feuchte (Wüste, Steppe, Wald, Regenwald, Taiga, Tundra, Fels, Schnee).', 'Biome image: the same random colours as the original, but physically lit. Earth-like: climate zones from latitude, altitude and moisture (desert, steppe, forest, rainforest, taiga, tundra, rock, snow).'),
@@ -198,7 +199,7 @@ export function controls() {
       { k: 'view', type: 'select', label: t('Anzeige', 'Display'), opts: [[0, t('Farbe', 'Colour')], [1, t('Höhe', 'Height')], [2, t('Feuchte', 'Moisture')], [3, t('Normalen', 'Normals')], [4, t('Rauigkeit', 'Roughness')], [5, t('Albedo', 'Albedo')], [6, t('Flüsse & Seen (Eintiefung, Wasser, Bett)', 'Rivers & lakes (carving, water, bed)')]],
         help: t('Die einzelnen Karten wie im Debug-Ordner des Originals. Darunter das Biom-Bild dieses Planeten (x = Feuchte, y = Höhe).', 'The individual maps as in the original\'s Debug folder. Below it, this planet\'s biome image (x = moisture, y = height).') },
     ] },
-  ];
+  ]);
 }
 
 export function hintOf(it) { return (it.help || it.label) + (it.fx ? `<code class="fx">${it.fx}</code>` : ''); }

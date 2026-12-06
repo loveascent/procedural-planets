@@ -28,7 +28,7 @@ export function createKamera(ext) {
   canvas.addEventListener('contextmenu', (e) => { if (S.boden) e.preventDefault(); });
   canvas.addEventListener('pointerdown', (e) => {
     canvas.setPointerCapture(e.pointerId);
-    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, umsehen: S.boden && (e.button === 2 || e.shiftKey) });
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, umsehen: S.boden && S.verZiehen !== 'v08' && (e.button === 2 || e.shiftKey) });
     canvas.classList.add('drag');
     if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); dist0 = cam.tDist; }
   });
@@ -42,7 +42,13 @@ export function createKamera(ext) {
     } else if (pointers.size === 1 && p.umsehen) {
       cam.blickYaw += dx * 0.004;
       cam.blickPitch = clamp(cam.blickPitch - dy * 0.004, -1.4, 1.0);
+    } else if (pointers.size === 1 && S.verZiehen === 'v08') {
+      // Ziehen v1 (v0.8.0, e7b385d), unverändert
+      const k = 0.0045 * Math.min(1, (cam.dist - 1) / 1.5);
+      cam.vYaw = -dx * k; cam.vPitch = dy * k;
+      cam.yaw += cam.vYaw; cam.pitch = clamp(cam.pitch + cam.vPitch, -1.45, 1.45);
     } else if (pointers.size === 1) {
+      // Ziehen v2 (26.11., 886574c)
       const k = 0.0045 * Math.min(1, (cam.dist - grund()) / 1.5);
       // in Blickrichtung gehen: Ziehen um den Blickwinkel gedreht
       const c = Math.cos(cam.blickYaw), s = Math.sin(cam.blickYaw);
