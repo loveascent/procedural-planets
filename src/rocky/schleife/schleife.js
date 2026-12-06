@@ -51,10 +51,8 @@ export function createSchleife(ext) {
       cam.yaw += cam.vYaw; cam.pitch = clamp(cam.pitch + cam.vPitch, -1.45, 1.45);
       cam.vYaw *= 0.92; cam.vPitch *= 0.92;
     }
-    if (S.rotate) ext.spin += S.spin * Math.PI / 180 * dt * Math.pow(clamp((cam.dist - 1) / 1.2, 0, 1), S.spinZoom);
+    if (S.rotate) ext.spin += S.spin * Math.PI / 180 * dt * Math.pow(clamp((cam.dist - 1 - (S.boden && BODEN.gueltig ? BODEN.h : 0)) / 1.2, 0, 1), S.spinZoom);
     ext.simTime += dt;
-    if (S.spielerAus && BODEN.gueltig && cam.dist - (1 + BODEN.h) > 2000 / (S.radiusKm * 1000)) S.spielerAus = false;   // wieder hoch oben: beim nächsten Landen startet der Ball erneut
-    if (S.boden && BODEN.gueltig && !S.spieler && !S.spielerAus && cam.dist - (1 + BODEN.h) < 300 / (S.radiusKm * 1000)) { S.spieler = true; changed({ k: 'spieler' }); buildUI(); }   // unter 300 m über dem Gelände: Spielball von selbst an (wie nachUmschalten in main.js)
     spielerSchritt(S, dt, BODEN, ext.simTime);   // Spielball (nur mit S.spieler)
     const enc = ext.device.createCommandEncoder();
     // Erzeugung im Zeitbudget

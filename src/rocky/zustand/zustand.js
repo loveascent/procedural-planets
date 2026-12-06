@@ -30,7 +30,7 @@ export function createZustand(Q, coarse) {
     ...KETTE_STANDARD,   // Grafik-Optionen (Bildkette, Deckel): alle aus
     // Bodennähe (Zoom bis auf Augenhöhe, Ideen aus SimonDev „3D World Generation“ #9/#10): umgekehrte Tiefe, Orte relativ zur Kamera,
     // tiefere Kacheln, Nah-Oktaven, Frustum-Culling, Gras (Quick_Grass)
-    boden: true, frustum: true, hoeheCache: true, nahOkt: true, bodenTiefe: 20, radiusKm: 6371, augeM: 1.7, kippAb: 0.02,
+    boden: true, frustum: true, hoeheCache: false, nahOkt: true, bodenTiefe: 20, radiusKm: 6371, augeM: 1.7, kippAb: 0.02,
     meerWellen: true, meerHoehe: 1,   // Meer nah (shader/meer_nah.js): Gerstner-Wellen, Fresnel, Glanz, Schaum; Wellenhöhe-Regler 0–2
     spieler: false,   // Spielball in Bodennähe (kamera/spieler.js): WASD, Leertaste, Taste B
     gras: true, grasSicht: 50, grasAbstand: 0.13, grasMax: 768, grasAb: 60, grasLicht: 1.6, grasGlanz: 0.5,   // Feld wie GrassGPU: 768² Zellen à 0,13 m
