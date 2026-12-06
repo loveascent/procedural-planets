@@ -1,4 +1,6 @@
 import { t } from '../../i18n';
+import { GRAS_ALT } from '../shader/gras_alt.js';
+import { ATMO_ALT } from '../shader/atmo_alt.js';   // Atmosphäre v1–v2 (Versionswahl)   // Gras v1–v4 (Versionswahl)
 
 
 // GPU-Start: Adapter und Gerät (mit Leistungsprüfung), Bindungs-Layouts und die asynchron übersetzten Pipelines.
@@ -73,7 +75,7 @@ export function createGpuStart(ext) {
     volcano: { an: () => S.volcanoOn, pipelines: ['gen', 'bg', 'planet', 'cloud'] },
     waves: { an: () => S.modWaves, pipelines: ['bg', 'planet', 'cloud'] },
     clouds: { an: () => S.modClouds, pipelines: ['bg', 'planet', 'cloud', 'cloudGen'] },
-    air: { an: () => S.modAtmo, pipelines: ['bg', 'planet', 'cloud', 'comp', 'trans', 'grasWahl'] },
+    air: { an: () => S.modAtmo, ver: () => S.verAtmo, pipelines: ['bg', 'planet', 'cloud', 'comp', 'trans', 'grasWahl'] },
     bloom: { an: () => S.modBloom, pipelines: ['down', 'up', 'fin'] },
     flare: { an: () => S.modFlare, pipelines: ['fin'] },
     shadows: { an: () => S.modShadows, pipelines: ['planet'] },
@@ -91,7 +93,7 @@ export function createGpuStart(ext) {
     relief: { an: () => S.relief > 0 && S.style !== 'orig', pipelines: ['planet', 'cloud', 'boden', 'grasWahl', 'kachel'] },
     nah: { an: () => S.boden && S.nahOkt && S.detail > 0, pipelines: ['planet', 'boden', 'grasWahl', 'kachel'] },
     meerNah: { an: () => S.boden && S.meerWellen, pipelines: ['planet'] },   // Wasser nah: Gerstner-Wellen, feine Lagen (shader/meer_nah.js)
-    gras: { an: () => S.boden && S.gras, pipelines: ['gras', 'grasWahl'] },
+    gras: { an: () => S.boden && S.gras, ver: () => S.verGras, pipelines: ['gras', 'grasWahl'] },   // ver: Fassung (bausteine/versionen.js); v1–v4 aus shader/gras_alt.js
     sky: { an: () => S.nebula > 0 || S.stars > 0, pipelines: ['bg', 'nebGen'] },
     sun: { an: () => S.modSun, pipelines: ['bg'] },
     biomEarth: { an: () => S.palette === 'earth', pipelines: ['planet'] },
@@ -99,17 +101,18 @@ export function createGpuStart(ext) {
     mountains: { an: () => S.modMountains, pipelines: ['gen'] },
     debug: { an: () => Number(S.view) !== 0, pipelines: ['planet'] },
   };
-  const schalter = () => Object.fromEntries(Object.entries(BAUSTEINE).map(([k, bs]) => [k, !!bs.an()]));
+  const schalter = () => Object.fromEntries(Object.entries(BAUSTEINE).map(([k, bs]) => [k, bs.an() ? (bs.ver ? bs.ver() : true) : false]));   // an: true oder Versionskennung, aus: false
   const aktiv = Object.fromEntries(Object.keys(BAUSTEINE).map((k) => [k, true]));   // welche Varianten gerade übersetzt in P liegen
   // only: nur diese Pipelines neu bauen (beim Umschalten eines Bausteins), sonst alle.
   function startPipelines(opts = schalter(), only = null) {
-    if (!only) Object.assign(aktiv, Object.fromEntries(Object.keys(BAUSTEINE).map((k) => [k, opts[k] !== false])));
+    if (!only) Object.assign(aktiv, Object.fromEntries(Object.keys(BAUSTEINE).map((k) => [k, opts[k] === undefined ? true : opts[k]])));
     const an = (k) => opts[k] !== false;
     const wel = an('waves') ? WELLEN : WELLEN_AUS;
     const wol = an('clouds') ? WOLKEN : WOLKEN_AUS;
     const vol = an('volcano') ? (S.moon ? KRATER : VOLC) : VOLC_AUS;   // Mond: Kraterformel statt Vulkanformel
-    const luft = an('air') ? ATMO : ATMO_AUS;
-    const luftPost = an('air') ? ATMO_POST : ATMO_POST_AUS;
+    const atmoAlt = an('air') ? ATMO_ALT[opts.air] : null;   // alte Fassung der Atmosphäre
+    const luft = an('air') ? (atmoAlt ? atmoAlt.ATMO : ATMO) : ATMO_AUS;
+    const luftPost = an('air') ? (atmoAlt ? atmoAlt.ATMO_POST : ATMO_POST) : ATMO_POST_AUS;
     const blm = an('bloom') ? BLOOM : BLOOM_AUS;
     const flr = an('flare') ? FLARE : FLARE_AUS;
     const sch = an('shadows') ? SCHATTEN : SCHATTEN_AUS;
@@ -127,7 +130,8 @@ export function createGpuStart(ext) {
     const geo = an('geomorph') ? GEOMORPH : GEOMORPH_AUS;
     const nah = an('nah') ? NAH : NAH_AUS;
     const mnh = an('meerNah') ? MEER_NAH : MEER_NAH_AUS;
-    const gra = an('gras') ? GRAS : GRAS_AUS;
+    const grasAlt = an('gras') && GRAS_ALT[opts.gras] ? opts.gras : null;   // alte Grasfassung v1–v4: ohne Rechen-Vorlauf csGras
+    const gra = an('gras') ? (grasAlt ? GRAS_ALT[grasAlt] : GRAS) : GRAS_AUS;
     const rel = an('relief') ? RELIEF : RELIEF_AUS;
     const him = an('sky') ? HIMMEL : HIMMEL_AUS;
     const son = an('sun') ? SONNE : SONNE_AUS;
@@ -160,7 +164,7 @@ export function createGpuStart(ext) {
       layout,
       vertex: { module: m, entryPoint: vs, buffers: o.mesh === 'patch' ? vtxPatch : o.mesh === 'gras' ? [] : o.mesh ? vtx : [] },
       fragment: { module: m, entryPoint: fs, targets: [{ format: fmt, ...(o.blend ? { blend: o.blend } : {}) }] },
-      primitive: { topology: 'triangle-list', cullMode: o.mesh && !o.zweiseitig ? 'back' : 'none' },
+      primitive: { topology: o.streifen ? 'triangle-strip' : 'triangle-list', cullMode: o.mesh && !o.zweiseitig ? 'back' : 'none' },
       ...(o.ms && MSAA > 1 ? { multisample: { count: MSAA } } : {}),
       // Umgekehrte Tiefe (webgpu-samples reversedZ): depth32float, Vergleich 'greater' (nah = 1, fern = 0)
       ...(o.depth ? { depthStencil: { format: 'depth32float', depthWriteEnabled: o.depth === 'write', depthCompare: { always: 'always', hinten: 'greater-equal', write: 'greater' }[o.depth] } } : {}),
@@ -173,7 +177,8 @@ export function createGpuStart(ext) {
       planet: () => rend(M.scene, 'vsPatch', 'fsPlanet', pl(ext.L.main, ext.L.draw, ext.L.kachelR), hdr, { mesh: 'patch', depth: 'write', ms: true }),   // Gruppe 2 = Höhen-Zwischenspeicher (netz/kachelcache.js)
       cloud: () => rend(M.scene, 'vsPlanet', 'fsCloud', scene, hdr, { mesh: true, depth: 'always', blend: premul, ms: true }),
       boden: () => comp(M.scene, null, 'csBoden', pl(ext.L.main, ext.L.draw, ext.L.boden)),   // Gruppe 1 = D (Relief-Höhe), Gruppe 2 = Ergebnis
-      gras: () => rend(M.scene, 'vsGras', 'fsGras', pl(ext.L.main, ext.L.draw, ext.L.grasR), hdr, { mesh: 'gras', depth: 'write', ms: true, zweiseitig: true }),
+      gras: () => (grasAlt ? rend(M.scene, 'vsGras', 'fsGras', scene, hdr, { mesh: 'gras', depth: 'write', ms: true, zweiseitig: true, streifen: grasAlt !== 'v1' })
+        : rend(M.scene, 'vsGras', 'fsGras', pl(ext.L.main, ext.L.draw, ext.L.grasR), hdr, { mesh: 'gras', depth: 'write', ms: true, zweiseitig: true })).then((p) => { p.grasAlt = grasAlt; return p; }),   // zeichnen.js richtet sich nach der übersetzten Fassung, nicht nach S (Umschalten dauert)
       grasWahl: () => comp(M.scene, null, 'csGras', pl(ext.L.main, ext.L.draw, ext.L.grasW)),
       kachel: () => comp(M.scene, null, 'csKachel', pl(ext.L.main, ext.L.draw, ext.L.kachelW)),   // Höhen der Gelände-Kacheln vorrechnen
       spieler: () => rend(M.scene, 'vsSpieler', 'fsSpieler', scene, hdr, { depth: 'write', ms: true }),   // Spielball (kamera/spieler.js), immer übersetzt, gezeichnet nur bei S.spieler
@@ -183,7 +188,7 @@ export function createGpuStart(ext) {
       fin: () => rend(M.post, 'vsFull', 'fsFinal', post, ext.format),
     };
 
-    const list = Object.fromEntries(Object.entries(fabrik).filter(([k]) => (!only || only.includes(k)) && !(k === 'cloud' && !an('clouds')) && !(k === 'cloudGen' && !an('clouds')) && !(k === 'nebGen' && !an('sky')) && !(k === 'trans' && !an('air')) && !((k === 'gras' || k === 'grasWahl') && !an('gras')) && !((k === 'down' || k === 'up') && !an('bloom'))).map(([k, f]) => [k, f()]));
+    const list = Object.fromEntries(Object.entries(fabrik).filter(([k]) => (!only || only.includes(k)) && !(k === 'grasWahl' && grasAlt) && !(k === 'cloud' && !an('clouds')) && !(k === 'cloudGen' && !an('clouds')) && !(k === 'nebGen' && !an('sky')) && !(k === 'trans' && !an('air')) && !((k === 'gras' || k === 'grasWahl') && !an('gras')) && !((k === 'down' || k === 'up') && !an('bloom'))).map(([k, f]) => [k, f()]));
     return { list, mods: M };
   }
   // Baustein-Varianten nachziehen: wenn ein Schalter sich geändert hat, nur die betroffenen Pipelines neu übersetzen.

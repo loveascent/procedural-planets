@@ -5,7 +5,7 @@ import { versionenEinhaengen } from '../bausteine/versionen.js';
 // Menü-Beschreibung des Gesteinsplaneten: reine Daten (Abschnitte, Regler, Texte, Formeln), kein Zustand.
 export const pct = (v) => `${Math.round(v * 100)} %`;
 
-export function controls() {
+export function controls(S = null) {
   return versionenEinhaengen([
     { id: 'planet', title: t('Planet', 'Planet'), open: true, items: [
       { k: 'palette', mode: 'plus', type: 'select', label: t('Farben', 'Colours'), opts: [['earth', t('Erdähnlich', 'Earth-like')], ['cd', t('Original-Biombild', 'Original biome image')]],
@@ -178,7 +178,7 @@ export function controls() {
         help: t('Maßstab der Amplituden (1 = Wellenhöhe/Länge ≈ 0,03, Wellenlängen 3–36 m). Bis 2 bleibt die Summe Q·w·A unter 1 (keine Schleifen an den Kämmen).', 'Scale of the amplitudes (1 = wave height/length ≈ 0.03, wavelengths 3–36 m). Up to 2 the sum Q·w·A stays below 1 (no loops at the crests).') },
       { k: 'bodenTiefe', type: 'range', label: t('Bodennähe: tiefste Kachelstufe', 'Ground level: deepest tile level'), min: 8, max: 22, step: 1,
         help: t('Wie oft eine Würfelseite höchstens geviertelt wird. 20 ≈ 0,3 m Punktabstand bei Erdgröße. Mehr = feiner am Boden, mehr Kacheln.', 'How many times a cube face is quartered at most. 20 ≈ 0.3 m vertex spacing at Earth size. More = finer near the ground, more tiles.') },
-      { k: 'radiusKm', type: 'range', label: t('Bodennähe: Planetenradius (km)', 'Ground level: planet radius (km)'), min: 500, max: 20000, step: 1,
+      { k: 'radiusKm', type: 'range', label: t('Bodennähe: Planetenradius (km)', 'Ground level: planet radius (km)'), min: 10, max: 20000, step: 1,
         help: t('Nur für den Maßstab am Boden: Augenhöhe und Gras werden in Metern angegeben. Erde: 6371 km.', 'Only for the scale at ground level: eye height and grass are given in metres. Earth: 6371 km.') },
       { k: 'augeM', type: 'range', label: t('Bodennähe: Augenhöhe (m)', 'Ground level: eye height (m)'), min: 0.3, max: 100, step: 0.1,
         help: t('Wie tief die Kamera über dem Gelände höchstens kommt.', 'How close the camera may get to the terrain.') },
@@ -186,6 +186,8 @@ export function controls() {
         help: t('Ein Ball auf dem Gelände unter der Kamera, Kamera in 3. Person. W/A/S/D gehen (6 m/s, Umschalt 12 m/s), Leertaste springt, im Wasser schwimmt der Ball. Maus ziehen dreht den Kurs, Mausrad: Abstand 2–20 m. Taste B schaltet ein und aus. Das Gras weicht aus.', 'A ball on the terrain under the camera, third-person camera. W/A/S/D move (6 m/s, Shift 12 m/s), space jumps, the ball floats on water. Drag the mouse to turn, wheel: distance 2–20 m. Key B toggles. The grass makes way.') },
       { k: 'gras', type: 'check', label: t('Bodennähe: Gras', 'Ground level: grass'),
         help: t('Einzelne Grashalme um die Kamera (Halm-Formel aus GrassGPU: Büschel, Böen, Gegenlicht, Ausdünnen bis 98 m). Wächst nur, wo die erdähnliche Biomformel Gras ergibt (warm, feucht genug, flach, kein Strand).', 'Individual grass blades around the camera (blade formula from GrassGPU: tufts, gusts, backlight, thinning out to 98 m). Grows only where the Earth-like biome formula gives grass (warm, moist enough, flat, no beach).') },
+      { k: 'grasAb', type: 'range', label: t('Gras: erscheint unter Höhe (m)', 'Grass: appears below height (m)'), min: 5, max: 500, step: 1,
+        help: t('Gras wird erst gezeichnet, wenn die Kamera tiefer als dieser Wert über dem Gelände ist. Seit 26.11. fest 60 m, bisher ohne Regler. Das Halmfeld reicht nur „Sichtweite“ weit um die Kamera.', 'Grass is drawn only when the camera is lower than this above the terrain. Fixed at 60 m since 26.11., no control until now. The blade field only reaches “view distance” around the camera.') },
       { k: 'grasSicht', type: 'range', label: t('Gras: Sichtweite (m)', 'Grass: view distance (m)'), min: 10, max: 50, step: 1,
         help: t('Halbe Kantenlänge des Halmfelds (höchstens 768 × 768 Zellen). Ab 22 m dünnen die Halme aus, ab 80 m werden sie kürzer, bei 98 m enden sie (wie GrassGPU).', 'Half edge length of the blade field (at most 768 × 768 cells). From 22 m blades thin out, from 80 m they shrink, at 98 m they end (as in GrassGPU).') },
       { k: 'grasLicht', type: 'range', label: t('Gras: Licht', 'Grass: light'), min: 0.5, max: 3, step: 0.05,
@@ -199,7 +201,7 @@ export function controls() {
       { k: 'view', type: 'select', label: t('Anzeige', 'Display'), opts: [[0, t('Farbe', 'Colour')], [1, t('Höhe', 'Height')], [2, t('Feuchte', 'Moisture')], [3, t('Normalen', 'Normals')], [4, t('Rauigkeit', 'Roughness')], [5, t('Albedo', 'Albedo')], [6, t('Flüsse & Seen (Eintiefung, Wasser, Bett)', 'Rivers & lakes (carving, water, bed)')]],
         help: t('Die einzelnen Karten wie im Debug-Ordner des Originals. Darunter das Biom-Bild dieses Planeten (x = Feuchte, y = Höhe).', 'The individual maps as in the original\'s Debug folder. Below it, this planet\'s biome image (x = moisture, y = height).') },
     ] },
-  ]);
+  ], S);
 }
 
 export function hintOf(it) { return (it.help || it.label) + (it.fx ? `<code class="fx">${it.fx}</code>` : ''); }

@@ -1,5 +1,7 @@
 import { lang } from '../../i18n';
 import { planetParams } from '../logik/zufall.js';
+import { anSchluessel, wertModule, bausteineV } from '../bausteine/versionen.js';
+import { itemByKey } from '../menue/regler.js';
 
 
 // Regler-Reaktionen: was ein Regler auslöst (neu rechnen, Karten, Profil, Stil, Seed).
@@ -7,8 +9,26 @@ import { planetParams } from '../logik/zufall.js';
 export function createReaktion(ext) {
   const { S, RS, menu, regenerate, DEF, queueSky, seaFromFraction, buildRiverLines, buildUI, $, setLang, randomSeed } = ext;
   // ------------------------------------------------------------------ Regler-Reaktionen
+  const merk = {};   // letzter Wert der Wert-Module vor dem Ausschalten
   function changed(it) {
     const k = it.k;
+    // Wert-Module (Erosion, Terrassen …): Häkchen aus = Werte auf 0 (wie bisher „aus“), an = letzter Wert, sonst Standard, sonst Reglermitte
+    const wm = wertModule();
+    if (wm[k]) {
+      for (const x of wm[k]) {
+        if (S[k]) { const r = itemByKey(x); S[x] = merk[x] ?? (DEF[x] > 0 ? DEF[x] : r.opts ? Number(r.opts.find(([v]) => Number(v) !== 0)[0]) : (r.min + r.max) / 2); }   // Auswahl (Flüsse): erste Option außer „aus“
+        else { if (S[x] > 0) merk[x] = S[x]; S[x] = 0; }
+        changed(itemByKey(x));
+      }
+      buildUI(); return;
+    }
+    // Versionswahl: Reglerwerte von damals setzen (Gras v1: Sichtweite 18 m, Abstand 0,12 m …); Wellen v2 = Schalter meerWellen
+    const vb = bausteineV().find((b) => b.ver === k);
+    if (vb?.werte) Object.assign(S, vb.werte[S[k]] ?? vb.werte.sonst);
+    if (k === 'verWellen') S.meerWellen = S.verWellen === 'v2';
+    if (k === 'modWaves') { if (!S.modWaves) { merk.meerWellen = S.meerWellen; S.meerWellen = false; } else if (merk.meerWellen) S.meerWellen = true; }   // Wellen aus = auch v2 aus
+    if (vb) buildUI();
+    if (anSchluessel().has(k)) buildUI();   // Regler des Moduls zeigen oder verbergen
     if (!ext.device) return;
     ext.variantenNachziehen();   // Bausteine, die beim Ausschalten nicht mitkompiliert werden (Vulkane, Wellen)
     // Einschalten von Wolken/Himmel: Pipelines nachziehen, dann die Karte erzeugen, die beim Ausschalten übersprungen wurde

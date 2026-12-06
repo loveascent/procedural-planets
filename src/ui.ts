@@ -20,6 +20,10 @@ export class Panel {
   tip: HTMLElement;        // kleine Blase beim Drüberfahren
   detail: HTMLElement;     // Erklärfenster in der Ecke (über ⓘ)
   current: HTMLElement | null = null;
+  /** Optional: Sortierschlüssel je Regler (Gesteinsplanet: Modul-Gruppen bleiben zusammen, bausteine/versionen.js); sonst der Name. */
+  sortKey?: (key: string) => string | undefined;
+  /** Optional: Suche v2 (Gesteinsplanet, verSuche): Treffer irgendwo im Namen; fehlt = v1, nur Namensanfang. */
+  sucheEnthaelt?: () => boolean;
 
   constructor(
     root: HTMLElement,

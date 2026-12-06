@@ -6,7 +6,8 @@ import { t } from '../i18n';
 export function sortRows(app: Panel) {
   for (const d of app.body.querySelectorAll('details')) {
     const rows = [...d.children].filter((c) => c.classList.contains('row') && !c.classList.contains('row-buttons') && c.querySelector('label'));
-    rows.sort((a, b) => app.labelOf(a).localeCompare(app.labelOf(b), undefined, { sensitivity: 'base' }));
+    const key = (r: Element) => { const k = r.querySelector('label')?.htmlFor.replace(/^ctl-/, ''); return (k && app.sortKey?.(k)) ?? app.labelOf(r); };
+    rows.sort((a, b) => key(a).localeCompare(key(b), undefined, { sensitivity: 'base' }));
     const first = [...d.children].find((c) => c.tagName !== 'SUMMARY' && !c.classList.contains('note'));
     const mark = document.createComment('');
     d.insertBefore(mark, first ?? null);
@@ -15,7 +16,7 @@ export function sortRows(app: Panel) {
   }
 }
 
-/** Suchfeld: zeigt nur Regler, deren Name mit dem Getippten beginnt („s“ → alle mit s, „sb“ → sba, sbc …). */
+/** Suchfeld: v1 (v0.8.0) zeigt nur Regler, deren Name mit dem Getippten beginnt; v2 (06.12., app.sucheEnthaelt) auch Treffer mitten im Namen („ball“ → „Spielball“). */
 export function addSearch(app: Panel) {
   const box = document.createElement('input');
   box.type = 'search';
@@ -30,7 +31,7 @@ export function addSearch(app: Panel) {
       if (!opened.has(d)) opened.set(d, d.open);
       let any = false;
       for (const row of d.querySelectorAll<HTMLElement>(':scope > .row')) {
-        const hit = !q || (!!row.querySelector('label') && app.labelOf(row).startsWith(q));
+        const hit = !q || (!!row.querySelector('label') && (app.sucheEnthaelt?.() ? app.labelOf(row).includes(q) : app.labelOf(row).startsWith(q)));
         row.classList.toggle('search-hide', !hit);
         any ||= hit;
       }

@@ -1,4 +1,5 @@
 import { Panel } from '../../ui';
+import { GRUPPEN_SORT } from '../bausteine/versionen.js';
 import { t, lang } from '../../i18n';
 import { initShell } from '../../shell';
 import { controls, addItem, itemByKey } from './regler.js';
@@ -20,7 +21,9 @@ export function createMenu(ext) {
     root.innerHTML = '';
     DEF.sea = PP.water;
     panel = new Panel(root, S, (k) => { if (k === 'style') { setStyle(S.style, true); return; } changed(itemByKey(k)); if (k.startsWith('fx')) ketteSichtbar(panel, S); }, DEF);
-    const secs = controls();
+    panel.sucheEnthaelt = () => S.verSuche !== 'v1';   // Suche v1/v2 (bausteine/versionen.js)
+    panel.sortKey = (k) => GRUPPEN_SORT.get(k);   // Modul-Gruppen (Häkchen, Version, Regler) bleiben beim Sortieren zusammen
+    const secs = controls(S);   // S: Regler ausgeschalteter Module verbergen (bausteine/versionen.js)
     const inactive = [];
     // Kopf: Stil und Seed
     panel.section(t('Stil & Seed', 'Style & seed'), undefined, true);
@@ -39,7 +42,7 @@ export function createMenu(ext) {
       for (const it of sec.items) if (it.mode && it.mode !== S.style) inactive.push(it);
       if (!act.length) continue;
       panel.section(sec.title, undefined, sec.id in openState ? openState[sec.id] : !!sec.open);
-      root.lastElementChild.dataset.id = sec.id;
+      panel.current.dataset.id = sec.id;   // current = <details> (lastElementChild wäre der .controls-Kasten: Abschnitte klappten bei jedem Neuaufbau zu)
       for (const it of act) addItem(panel, it);
       if (sec.id === 'debug') panel.custom(lutCanvas);
       if (sec.id === 'grafik' && !ext.kopflos) {   // neue Verfahren der Bildkette in denselben Abschnitt (eingebettet bestimmt die Welt die Bildkette)
@@ -51,8 +54,8 @@ export function createMenu(ext) {
     if (inactive.length) {
       panel.section(S.style === 'orig' ? t('Nur in „+20 % besser“', 'Only in “+20 % better”') : t('Nur in „Original 1:1“', 'Only in “Original 1:1”'),
         t('Diese Regler wirken im gewählten Stil nicht.', 'These controls have no effect in the chosen style.'), !!openState.inactive);
-      root.lastElementChild.dataset.id = 'inactive';
-      root.lastElementChild.classList.add('inactive');
+      panel.current.dataset.id = 'inactive';
+      panel.current.classList.add('inactive');
       for (const it of inactive) { addItem(panel, it); panel.disable(it.k, true); }
     }
     if (!ext.kopflos) {   // Kopf, Titel und Fußzeile gehören der Seite des Gesteinsplaneten, nicht der eingebetteten Instanz
