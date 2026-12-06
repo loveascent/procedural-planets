@@ -51,6 +51,7 @@ export function createSchleife(ext) {
       cam.yaw += cam.vYaw; cam.pitch = clamp(cam.pitch + cam.vPitch, -1.45, 1.45);
       cam.vYaw *= 0.92; cam.vPitch *= 0.92;
     }
+    if (cam.dist - 1 - (S.boden && BODEN.gueltig ? BODEN.h : 0) > 0.05) { cam.blickYaw = 0; cam.blickPitch = 0; }   // Umsehen (Blickwinkel) gilt nur nahe am Boden; sonst dreht Ziehen schief und die Ansicht kippt
     if (S.rotate) ext.spin += S.spin * Math.PI / 180 * dt * Math.pow(clamp((cam.dist - 1 - (S.boden && BODEN.gueltig ? BODEN.h : 0)) / 1.2, 0, 1), S.spinZoom);
     ext.simTime += dt;
     spielerSchritt(S, dt, BODEN, ext.simTime);   // Spielball (nur mit S.spieler)
