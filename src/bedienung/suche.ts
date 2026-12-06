@@ -6,7 +6,8 @@ import { t } from '../i18n';
 export function sortRows(app: Panel) {
   for (const d of app.body.querySelectorAll('details')) {
     const rows = [...d.children].filter((c) => c.classList.contains('row') && !c.classList.contains('row-buttons') && c.querySelector('label'));
-    rows.sort((a, b) => app.labelOf(a).localeCompare(app.labelOf(b), undefined, { sensitivity: 'base' }));
+    const key = (r: Element) => { const k = r.querySelector('label')?.htmlFor.replace(/^ctl-/, ''); return (k && app.sortKey?.(k)) ?? app.labelOf(r); };
+    rows.sort((a, b) => key(a).localeCompare(key(b), undefined, { sensitivity: 'base' }));
     const first = [...d.children].find((c) => c.tagName !== 'SUMMARY' && !c.classList.contains('note'));
     const mark = document.createComment('');
     d.insertBefore(mark, first ?? null);

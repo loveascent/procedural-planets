@@ -16,7 +16,7 @@ export function createReaktion(ext) {
     const wm = wertModule();
     if (wm[k]) {
       for (const x of wm[k]) {
-        if (S[k]) { const r = itemByKey(x); S[x] = merk[x] ?? (DEF[x] > 0 ? DEF[x] : (r.min + r.max) / 2); }
+        if (S[k]) { const r = itemByKey(x); S[x] = merk[x] ?? (DEF[x] > 0 ? DEF[x] : r.opts ? Number(r.opts.find(([v]) => Number(v) !== 0)[0]) : (r.min + r.max) / 2); }   // Auswahl (Flüsse): erste Option außer „aus“
         else { if (S[x] > 0) merk[x] = S[x]; S[x] = 0; }
         changed(itemByKey(x));
       }

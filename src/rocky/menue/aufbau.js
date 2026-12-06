@@ -1,4 +1,5 @@
 import { Panel } from '../../ui';
+import { GRUPPEN_SORT } from '../bausteine/versionen.js';
 import { t, lang } from '../../i18n';
 import { initShell } from '../../shell';
 import { controls, addItem, itemByKey } from './regler.js';
@@ -20,6 +21,7 @@ export function createMenu(ext) {
     root.innerHTML = '';
     DEF.sea = PP.water;
     panel = new Panel(root, S, (k) => { if (k === 'style') { setStyle(S.style, true); return; } changed(itemByKey(k)); if (k.startsWith('fx')) ketteSichtbar(panel, S); }, DEF);
+    panel.sortKey = (k) => GRUPPEN_SORT.get(k);   // Modul-Gruppen (Häkchen, Version, Regler) bleiben beim Sortieren zusammen
     const secs = controls(S);   // S: Regler ausgeschalteter Module verbergen (bausteine/versionen.js)
     const inactive = [];
     // Kopf: Stil und Seed
