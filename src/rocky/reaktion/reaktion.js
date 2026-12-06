@@ -1,6 +1,6 @@
 import { lang } from '../../i18n';
 import { planetParams } from '../logik/zufall.js';
-import { anSchluessel, wertModule } from '../bausteine/versionen.js';
+import { anSchluessel, wertModule, bausteineV } from '../bausteine/versionen.js';
 import { itemByKey } from '../menue/regler.js';
 
 
@@ -22,6 +22,12 @@ export function createReaktion(ext) {
       }
       buildUI(); return;
     }
+    // Versionswahl: Reglerwerte von damals setzen (Gras v1: Sichtweite 18 m, Abstand 0,12 m …); Wellen v2 = Schalter meerWellen
+    const vb = bausteineV().find((b) => b.ver === k);
+    if (vb?.werte) Object.assign(S, vb.werte[S[k]] ?? vb.werte.sonst);
+    if (k === 'verWellen') S.meerWellen = S.verWellen === 'v2';
+    if (k === 'modWaves') { if (!S.modWaves) { merk.meerWellen = S.meerWellen; S.meerWellen = false; } else if (merk.meerWellen) S.meerWellen = true; }   // Wellen aus = auch v2 aus
+    if (vb) buildUI();
     if (anSchluessel().has(k)) buildUI();   // Regler des Moduls zeigen oder verbergen
     if (!ext.device) return;
     ext.variantenNachziehen();   // Bausteine, die beim Ausschalten nicht mitkompiliert werden (Vulkane, Wellen)

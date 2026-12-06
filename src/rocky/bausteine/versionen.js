@@ -1,7 +1,9 @@
 import { t } from '../../i18n';
 
 // Bausteine: JEDES Modul steht hier mit Häkchen (an/aus), Versionsnummer (durchschaltbar, wenn es mehrere Codestände gibt) und seinen Reglern.
-// Menüregel: alle Häkchen und Versionen stehen im Abschnitt „Module an/aus“; die Regler eines Moduls erscheinen in ihrem Abschnitt nur, wenn es an ist.
+// Menüregel: jedes Modul ist eine Gruppe in seinem Abschnitt (Häkchen, Versionswahl, Regler); Versionswahl und Regler erscheinen nur, wenn es an ist.
+//   reglerVer  Regler, die nur zu einer Version gehören ({ v2: [...] })
+//   werte      Reglerwerte, die beim Umschalten auf eine Version gesetzt werden (Standardwerte von damals)
 // Regel (AENDERUNGEN.md, Hook): neue Änderung = neue Version in dieser Liste; die alte Version bleibt unverändert wählbar.
 // standard = Live-Stand bei Einführung dieser Liste (06.12.2026). abgenommen = vom Auftraggeber bestätigt, sonst „ungeprüft“.
 //   an       Schlüssel in S für das Häkchen (fehlt = kein Häkchen, z. B. reine Versionswahl)
@@ -13,8 +15,11 @@ import { t } from '../../i18n';
 //   verlauf  was wann ohne eigene Version geändert wurde (nachgetragen)
 const V08 = (text = '') => ['v1', 'v1', '06.10.', 'e7b385d (v0.8.0)', true, text];
 export const bausteineV = () => [
-  { id: 'wellen', sec: 'sea', an: 'modWaves', regler: ['waves'], versionen: [V08(t('Wellen und Glitzer auf dem Meer', 'Waves and glint on the sea'))],
-    verlauf: t('24.10. (4d772b4) ohne Auftrag ausgeschaltet („flackerten“); 06.12. wieder an', '24.10. (4d772b4) switched off unasked; 06.12. on again') },
+  // Wellen v2 = v1 + Gerstner-Wellen am Boden (Schalter S.meerWellen, seit 26.11.); der Spielball schwimmt darauf. Versionswahl setzt S.meerWellen (reaktion.js).
+  { id: 'wellen', sec: 'sea', name: t('Wellen', 'Waves'), an: 'modWaves', ver: 'verWellen', regler: ['waves'], reglerVer: { v2: ['meerHoehe'] }, ersetzt: ['meerWellen'], versionen: [
+    V08(t('Wellen und Glitzer auf dem Meer', 'Waves and glint on the sea')),
+    ['v2', 'v2', '26.11.', 'f42bc1c', false, t('dazu am Boden Gerstner-Wellen (bis ~300 m), Schaum, Glanz; der Spielball schwimmt und reitet darauf', 'plus Gerstner waves near the ground (within ~300 m), foam, glint; the player ball floats and rides on them')]],
+    verlauf: t('24.10. (4d772b4) ohne Auftrag ausgeschaltet („flackerten“); 06.12. wieder an. v2: 26.11. entfernt (758bb10), 06.12. zurück', '24.10. (4d772b4) switched off unasked; 06.12. on again. v2: removed 26.11., back 06.12.') },
   { id: 'brandung', sec: 'sea', an: 'modBrandung', wert: ['foam'], regler: ['foam'], name: t('Brandung', 'Surf'), versionen: [V08()],
     verlauf: t('26.11. (f42bc1c) Schaum mit Meer nah gekoppelt, wirkt nur mit „Meer nah“', '26.11. coupled to near sea') },
   { id: 'wolken', sec: 'clouds', an: 'modClouds', regler: ['cover', 'cloudOpO', 'cloudOp', 'cloudH', 'wind', 'cloudShadow'], versionen: [V08()] },
@@ -54,11 +59,12 @@ export const bausteineV = () => [
   { id: 'nahOkt', sec: 'boden', an: 'nahOkt', versionen: [['v1', 'v1', '27.11.', 'b36e064', false, '']] },
   { id: 'cache', sec: 'boden', an: 'hoeheCache', versionen: [['v1', 'v1', '05.12.', 'cfa16a7', false, '']],
     verlauf: t('05.12. Standard an, 06.12. Standard aus (nicht bestellt)', '05.12. default on, 06.12. default off') },
-  { id: 'meerNah', sec: 'boden', an: 'meerWellen', regler: ['meerHoehe'], versionen: [['v1', 'v1', '26.11.', 'f42bc1c', false, t('Gerstner-Wellen am Boden (zweite Wellenebene)', 'Gerstner waves near the ground (second wave layer)')]],
-    verlauf: t('26.11. entfernt (758bb10), 06.12. zurück, 06.12. Standard aus', 'removed 26.11., back and default off 06.12.') },
-  { id: 'spieler', sec: 'boden', an: 'spieler', versionen: [['v1', 'v1', '27.11.', 'b36e064', false, t('Spielball, Taste B', 'player ball, key B')]],
-    verlauf: t('05.12. Pfeiltasten + Auto-Start (cfa16a7), 06.12. Auto-Start entfernt (nicht bestellt)', '05.12. arrows + auto start, 06.12. auto start removed') },
-  { id: 'gras', sec: 'boden', name: t('Gras', 'Grass'), an: 'gras', ver: 'verGras', regler: ['grasSicht', 'grasLicht', 'grasGlanz', 'grasAbstand'], versionen: [
+  { id: 'spieler', sec: 'boden', an: 'spieler', name: t('Spielball & Gehen (WASD, Leertaste, Taste B)', 'Player ball & walking (WASD, space, key B)'),
+    versionen: [['v1', 'v1', '26.11. 22:09', 'c707672', false, t('Ball auf dem Gelände, WASD gehen, Sprung, Schwimmen, 3. Person', 'ball on the terrain, WASD walk, jump, swim, third person')]],
+    verlauf: t('26.11. (f42bc1c) schwimmt auf Wellen v2; 05.12. Pfeiltasten + Auto-Start (cfa16a7), 06.12. Auto-Start entfernt (nicht bestellt)', '26.11. floats on waves v2; 05.12. arrows + auto start, 06.12. auto start removed') },
+  // werte: Standardwerte der Regler zur jeweiligen Version (aus zustand.js des Commits), beim Umschalten gesetzt (reaktion.js); sonst = alle übrigen Versionen
+  { id: 'gras', sec: 'boden', name: t('Gras', 'Grass'), an: 'gras', ver: 'verGras', regler: ['grasAb', 'grasSicht', 'grasLicht', 'grasGlanz', 'grasAbstand'],
+    werte: { v1: { grasSicht: 18, grasAbstand: 0.12, grasMax: 320 }, sonst: { grasSicht: 50, grasAbstand: 0.13, grasMax: 768 } }, versionen: [
     ['v1', 'v1', '26.11. 14:06', '886574c', false, t('erstes Gras (Quick_Grass-Halme)', 'first grass (Quick_Grass blades)')],
     ['v2', 'v2', '26.11. 21:20', '0be29c1', false, t('Halm-Formel aus GrassGPU', 'blade formula from GrassGPU')],
     ['v3', 'v3', '26.11. 21:27', '9074cbd', false, t('lebendiger, dunkler Boden unter Gras, Licht/Glanz', 'livelier, dark ground under grass, light/sheen')],
@@ -72,9 +78,13 @@ export const bausteineV = () => [
 ];
 
 // Standardwerte der neuen Schalter und Versionswahlen (zustand.js). Live-Stand vom 06.12.2026.
-export const BAUSTEINE_V_STANDARD = { verBremse: 'v0612', verZiehen: 'v2611', verGras: 'v5', verAtmo: 'v3', blickReset: true, kippen: true, stillstand: true, stau: true };
+export const BAUSTEINE_V_STANDARD = { verBremse: 'v0612', verZiehen: 'v2611', verGras: 'v5', verAtmo: 'v3', verWellen: 'v1', blickReset: true, kippen: true, stillstand: true, stau: true };
 // Häkchen der Wert-Module (Erosion, Terrassen …): an, wenn einer ihrer Werte > 0 ist (zustand.js, nach den Mond-Werten).
-export function wertSchalter(S) { for (const b of bausteineV()) if (b.wert) S[b.an] = b.wert.some((k) => S[k] > 0); }
+// Wellen-Version folgt dem alten Schalter S.meerWellen (Adresse/Prüfskripte setzen ihn direkt).
+export function wertSchalter(S) {
+  for (const b of bausteineV()) if (b.wert) S[b.an] = b.wert.some((k) => S[k] > 0);
+  S.verWellen = S.meerWellen ? 'v2' : 'v1';
+}
 // Häkchen, deren Umschalten das Menü neu aufbaut (Regler zeigen/verbergen), und Wert-Module (reaktion.js).
 export const anSchluessel = () => new Set(bausteineV().filter((b) => b.an).map((b) => b.an));
 export const wertModule = () => Object.fromEntries(bausteineV().filter((b) => b.wert).map((b) => [b.an, b.wert]));
@@ -93,7 +103,7 @@ export function versionenEinhaengen(secs, S = null) {
   if (S) wertSchalter(S);
   if (S) GRUPPEN_SORT.clear();
   const besitzer = new Map();
-  for (const b of bs) for (const k of [b.an, b.ver, ...(b.regler ?? [])]) if (k) besitzer.set(k, b);
+  for (const b of bs) for (const k of [b.an, b.ver, ...(b.regler ?? []), ...Object.values(b.reglerVer ?? {}).flat(), ...(b.ersetzt ?? [])]) if (k) besitzer.set(k, b);
   const an = (b) => !S || !b.an || !!S[b.an];
   const gruppe = (b) => {
     const g = [];
@@ -115,14 +125,14 @@ export function versionenEinhaengen(secs, S = null) {
         opts: b.versionen.map((v) => [v[0], `${vLang(v)} – ${v[5]}`]),
         help: t('Jede Version ist der Code von damals, unverändert. Umschalten zum Vergleichen.', 'Each version is the code of its time, unchanged. Switch to compare.') });
       else if (b.ver && finde(b.ver)) g.push(finde(b.ver));   // vorhandene Auswahl mit Versionen (Flüsse, Gelände-Netz)
-      for (const k of b.regler ?? []) { const r = finde(k); if (r) g.push(r); }
+      for (const k of [...(b.regler ?? []), ...(b.reglerVer?.[S ? S[b.ver] : ''] ?? (S ? [] : Object.values(b.reglerVer ?? {}).flat()))]) { const r = finde(k); if (r) g.push(r); }
     }
     const name = (b.an ? (b.name ?? (finde(b.an)?.label ?? b.id)) : (b.name ?? finde(b.ver)?.label ?? b.id));
     g.forEach((it, i) => GRUPPEN_SORT.set(it.k, `${name}${String(i).padStart(2, '0')}`));
     return g;
   };
   const modIdx = secs.findIndex((s) => s.id === 'modules');
-  if (!secs.some((s) => s.id === 'boden')) secs.splice(modIdx + 1, 0, { id: 'boden', title: t('Bodennähe & Gras', 'Ground level & grass'), items: [] });
+  if (!secs.some((s) => s.id === 'boden')) secs.splice(modIdx + 1, 0, { id: 'boden', title: t('Bodennähe & Gras', 'Ground level & grass'), open: true, items: [] });   // offen: Ball, Gras sonst unsichtbar
   for (const s of secs) {
     const neu = [], fertig = new Set();
     for (const it of s.items) {
