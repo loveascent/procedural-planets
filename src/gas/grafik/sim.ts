@@ -6,6 +6,10 @@ import type { CubeField } from '../zustand';
 /** Wie viele 1/60-s-Schritte ein gerechneter Schritt ersetzt. Stable Fluids und Semi-Lagrange bleiben auch bei großem Δt stabil (Stam 1999). */
 export const takt = (S: App['S']) => (S.fxSimRate === '30' ? 2 : S.fxSimRate === '20' ? 3 : 1);
 
+/** Wirbelverstärkung bei größerem Zeitschritt: Faktor auf `confinement`. Gemessen (RTX 5080, Zufallsplanet, 120 s Simulationszeit, 20/s):
+ *  ohne Ausgleich 28 % mehr Feinstruktur als bei 60/s, Bild zerknittert; mit ε/Takt wie 60/s. Bei 60/s immer 1 (Bild unverändert). */
+export const konfFaktor = (S: App['S']) => (S.fxSimComp ? 1 / takt(S) : 1);
+
 /** Anteil „pro Schritt“ (Partikel-Deckkraft, Weichzeichnen) auf k zusammengefasste Schritte umrechnen: 1 − (1 − a)^k. */
 export function jeSchritt(a: App, wert: number): number {
   const k = a.warm > 0 ? 1 : takt(a.S);
