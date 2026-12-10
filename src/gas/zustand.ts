@@ -69,7 +69,7 @@ export const S = {
   // Licht und Ansicht
   sunAngle: 35,
   // Relief-Module (alle aus = wie v0.4)
-  reliefMulti: true,      // mehrstufiges Relief, auf der Gasriesen-Seite an (im Sonnensystem aus, siehe neueEinstellungen)
+  reliefMulti: false,     // mehrstufiges Relief: immer aus (tastet je Pixel 36-mal ab, kostet viel Rechenzeit); gespeicherte Stände schalten es nicht an (verlauf.ts restore)
   reliefCoarse: 1,        // Anteil der groben Stufen (große Wirbel, Bänder)
   reliefFine: 0.3,        // Anteil der feinen Stufe (Krümel, Partikel)
   reliefSize: 1,          // Größe der groben Stufen

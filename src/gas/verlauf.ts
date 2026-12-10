@@ -53,7 +53,7 @@ export function restore(a: App, json: string) {
   const compat: Partial<typeof S> = old.track === 'fluid' ? { flow: 'fluid', look: 'dye' } : old.track === 'particles' ? { flow: 'curl', look: 'pure' } : {};
   delete old.track;
   const aus = Object.fromEntries(fxSchluessel.map((k) => [k, DEFAULTS[k]]));   // fehlt eine Grafik-Option im Code, ist sie aus
-  Object.assign(a.S, aus, old, compat, { paused: prev.paused });
+  Object.assign(a.S, aus, old, compat, { paused: prev.paused, reliefMulti: prev.reliefMulti });   // mehrstufiges Relief bleibt aus, auch wenn ein alter Stand es an hatte
   a.buildPipes(a.S.seamless);
   a.dpr = a.S.pixelDensity;
   if (prev.retro !== a.S.retro) a.spin = -a.spin;
