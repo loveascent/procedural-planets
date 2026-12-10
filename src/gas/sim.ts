@@ -1,7 +1,7 @@
 // Simulation: Uniforms schreiben, Rechenschritt (Stable Fluids oder Curl-Noise, Farbstoff, Partikel) auf der GPU.
 import type { App } from './app';
 import { OFF_CENTRE, OFF_VIEW, OFF_MODE, OFF_STORMS, OFF_INFO, OFF_WEIGHT, CubeField, DT } from './zustand';
-import { takt, jeSchritt, pflegeFaktor, gemerkteBindung } from './grafik/sim';
+import { takt, konfFaktor, jeSchritt, pflegeFaktor, gemerkteBindung } from './grafik/sim';
 
 /** init: alle Stürme mit voller Stärke, damit sie beim Start als Wirbel eingesetzt werden. */
 export function writeSim(a: App, dt: number, init = false) {
@@ -14,7 +14,7 @@ export function writeSim(a: App, dt: number, init = false) {
     dt, a.time, a.frame, a.S.velRes,
     a.S.dyeRes, a.flow.n, a.S.vortexStrength, a.S.omega * a.dir(),
     js, a.S.jetRelax, a.S.turbulence * eddy * 0.05, a.S.turbScale,
-    a.S.confinement, a.S.drag, a.S.fineStripes, a.S.bfecc ? 1 : 0,
+    a.S.confinement * konfFaktor(a.S), a.S.drag, a.S.fineStripes, a.S.bfecc ? 1 : 0,
     a.S.bandRelax, a.S.convection, eddy * a.S.stormStrength, list.length,
     a.S.curlStrength * eddy, a.S.curlFreq, a.S.curlSpeed, a.S.curlOctaves,
     a.S.particles, a.S.lifetime, jeSchritt(a, a.S.opacity), jeSchritt(a, a.S.blur),

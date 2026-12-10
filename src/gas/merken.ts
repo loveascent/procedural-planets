@@ -8,7 +8,7 @@ export function stateKey(app: App): string {
   const o: Record<string, unknown> = { run: app.runSeed, warm: app.warmSteps };
   for (const [k, v] of Object.entries(app.S)) {
     // Grafik-Optionen ändern die Rechnung nicht, außer Rechentakt und Farbpflege (und auch die nur, wenn sie an sind)
-    if (k.startsWith('fx') && !((k === 'fxSimRate' || k === 'fxCare') && v !== (DEFAULTS as Record<string, unknown>)[k])) continue;
+    if (k.startsWith('fx') && !((k === 'fxSimRate' || k === 'fxCare' || k === 'fxSimComp') && v !== (DEFAULTS as Record<string, unknown>)[k])) continue;
     if (!VIEW_ONLY.has(k)) o[k] = v;
   }
   return JSON.stringify(o);

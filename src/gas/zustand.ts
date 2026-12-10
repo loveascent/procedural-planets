@@ -104,7 +104,7 @@ export const S = {
   fxDitherSteps: false, fxPattern: 'off', fxGen: 'off', fxGenN: 2, fxFovea: false, fxFoveaRadius: 0.7, fxFoveaScale: 0.5,
   fxSkyCache: false, fxBundle: false, fxIdle: false, fxTarget: '60', fxDynIntern: false, fxF16: false,
   // … und Simulation
-  fxSimRate: '60', fxSimInterp: false, fxSimSplit: false, fxCare: '1', fxBind: false,
+  fxSimRate: '60', fxSimComp: true, fxSimInterp: false, fxSimSplit: false, fxCare: '1', fxBind: false,
 };
 // „Zustand merken“ bleibt über das Neuladen hinweg an (sonst wäre es nach jedem Laden wieder aus)
 try { S.remember = localStorage.getItem('fgp-remember') === '1'; } catch { /* Speicher gesperrt */ }
